@@ -1,0 +1,1837 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>
+<title>Chain-of-Thought 笔记</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap">
+<style>/* Yuanbo's Notes — web edition. Follows the FastRUA site language: dark ground by default, ink-on-paper as the
+   bright theme, one teal for what is ours, greys for everything else, red only for loss / errors. No gradients,
+   no glows. Animation stages keep the dark values in both themes. Layout: sticky top bar, a contents rail on wide
+   screens, one 720px reading column. */
+:root {
+  --bg:#000000; --panel:#000000; --panel-2:#1D1F22; --line:#1F2124; --line-2:#2A2D31;
+  --text:#F2F3F5; --text-body:#D9DBDF; --text-2:#B4B8BE; --text-3:#7F858D;
+  --teal:#17888C; --teal-hi:#48B0B4; --teal-ink:#06292B;
+  --red:#E8596B; --red-bg:#2A0A0E;
+  --sans:"IBM Plex Sans","PingFang SC","Noto Sans SC",-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --read:720px;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg:#FFFFFF; --panel:#FFFFFF; --panel-2:#F1F2F4; --line:#ECEEF0; --line-2:#E3E5E8;
+  --text:#0E0F10; --text-body:#2B2D30; --text-2:#4A4E54; --text-3:#6B6F76;
+  --teal:#147F85; --teal-hi:#0F6C72; --teal-ink:#E4F3F1; --red:#C6011F; --red-bg:#FBE8EB; color-scheme:light; } }
+:root[data-theme="light"] {
+  --bg:#FFFFFF; --panel:#FFFFFF; --panel-2:#F1F2F4; --line:#ECEEF0; --line-2:#E3E5E8;
+  --text:#0E0F10; --text-body:#2B2D30; --text-2:#4A4E54; --text-3:#6B6F76;
+  --teal:#147F85; --teal-hi:#0F6C72; --teal-ink:#E4F3F1; --red:#C6011F; --red-bg:#FBE8EB; color-scheme:light; }
+:root[data-theme="dark"] {
+  --bg:#000000; --panel:#000000; --panel-2:#1D1F22; --line:#1F2124; --line-2:#2A2D31;
+  --text:#F2F3F5; --text-body:#D9DBDF; --text-2:#B4B8BE; --text-3:#7F858D;
+  --teal:#17888C; --teal-hi:#48B0B4; --teal-ink:#06292B; --red:#E8596B; --red-bg:#2A0A0E; color-scheme:dark; }
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.7 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--teal-hi);text-decoration:none} a:hover{text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:4px}
+
+/* top bar */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line-2)}
+.nav .in{max-width:1280px;margin:0 auto;height:58px;display:flex;align-items:center;gap:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{font:600 16px/1 var(--sans);letter-spacing:.02em;color:var(--text);white-space:nowrap}
+.brand b{color:var(--teal-hi);font-weight:600}
+.nav .sep{width:1px;height:20px;background:var(--line-2)}
+.nav .topic{color:var(--text-2);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nav .sp{flex:1}
+.themebtn{height:30px;padding:0 10px;border:1px solid var(--line-2);border-radius:8px;background:none;color:var(--text-2);font:400 13px/1 var(--sans);cursor:pointer;white-space:nowrap}
+.themebtn:hover{color:var(--text);border-color:var(--text-3)}
+.tocbtn{display:none}
+
+/* layout */
+.layout{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:260px minmax(0,1fr);gap:48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 96px}
+.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);align-self:start;max-height:calc(100vh - 100px);overflow:auto;font-size:13.5px;line-height:1.5;scrollbar-width:thin}
+.toc p{font:500 11.5px/1 var(--mono);letter-spacing:.06em;color:var(--text-3);margin:0 0 12px;text-transform:uppercase}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc li{margin:0}
+.toc a{display:block;color:var(--text-2);padding:4px 0 4px 12px;border-left:1px solid var(--line-2)}
+.toc a:hover{color:var(--text);text-decoration:none;border-left-color:var(--text-3)}
+.toc a.on{color:var(--text);border-left:2px solid var(--teal);padding-left:11px}
+.toc ul ul a{padding-left:24px;font-size:12.5px;color:var(--text-3)}
+.toc ul ul a.on{padding-left:23px}
+@media (max-width:1000px){ .layout{grid-template-columns:minmax(0,1fr)} .toc{display:none;position:static;max-height:none;border:1px solid var(--line-2);border-radius:10px;padding:14px} .toc.open{display:block} .tocbtn{display:inline-block} }
+
+/* article */
+.prose{max-width:var(--read);font-size:16.5px;line-height:1.8;color:var(--text-body);overflow-wrap:break-word;min-width:0}
+.hero{margin:0 0 40px;padding-bottom:28px;border-bottom:1px solid var(--line-2)}
+.hero .eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;color:var(--teal-hi);text-transform:uppercase}
+.hero h1{font:600 clamp(1.9rem,4.4vw,2.7rem)/1.15 var(--sans);letter-spacing:-.025em;color:var(--text);margin:14px 0 12px;text-wrap:balance}
+.hero p{margin:0;color:var(--text-2);font-size:15px}
+.prose h2{font:600 1.7rem/1.25 var(--sans);letter-spacing:-.02em;color:var(--text);margin:72px 0 18px;text-wrap:balance;padding-top:18px;border-top:1px solid var(--line-2)}
+.prose h3{font:600 1.22rem/1.35 var(--sans);letter-spacing:-.01em;color:var(--text);margin:44px 0 12px}
+.prose h4{font:600 1.04rem/1.45 var(--sans);color:var(--text);margin:30px 0 8px}
+.prose [id]{scroll-margin-top:84px}
+.prose p{margin:0 0 18px}
+.prose strong{color:var(--text);font-weight:600}
+.prose ul,.prose ol{margin:0 0 20px;padding-left:1.3em}
+.prose li{margin:0 0 6px} .prose li::marker{color:var(--teal)}
+.prose code{font:400 .86em var(--mono);background:var(--panel-2);border:1px solid var(--line);padding:1px 6px;border-radius:5px;color:var(--text)}
+.prose pre{margin:0 0 22px;padding:14px 18px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);overflow-x:auto;font:400 13.5px/1.6 var(--mono)}
+.prose pre code{background:none;border:0;padding:0}
+.prose hr{border:0;border-top:1px solid var(--line);margin:48px 0}
+.prose blockquote{margin:0 0 24px;border:1px solid var(--line-2);border-left:3px solid var(--teal);border-radius:10px;padding:14px 18px;color:var(--text)}
+.prose blockquote p:last-child{margin-bottom:0}
+.tbl{overflow-x:auto;margin:22px 0 26px}
+.prose table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+.prose th,.prose td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}
+.prose th{font:500 12.5px/1.4 var(--mono);color:var(--text-3);letter-spacing:.02em}
+.prose math{font-size:1.05em}
+.prose math[display="block"]{display:block;overflow-x:auto;overflow-y:hidden;margin:18px 0 22px;padding:4px 0}
+
+/* callouts from ::: key / mine / check */
+.key,.mine,.check{margin:24px 0;border:1px solid var(--line-2);border-radius:10px;padding:14px 18px 2px;font-size:15.5px}
+.key{border-left:3px solid var(--teal)}
+.key p{color:var(--text)}
+.mine{border-style:dashed}
+.mine::before,.check::before{display:block;font:500 11.5px/1 var(--mono);letter-spacing:.06em;color:var(--text-3);margin:2px 0 10px;text-transform:uppercase}
+.mine::before{content:"我的复述"}
+.check::before{content:"自测"}
+.mine:empty,.mine:not(:has(*)){padding-bottom:14px}
+.mine:empty::after,.mine:not(:has(*))::after{content:"等你用自己的话写下来";color:var(--text-3);font-size:14px}
+
+/* animation stage: keeps dark values in both themes */
+.anim{margin:30px 0 34px}
+.anim-fig{margin:0}
+.anim-stage{background:#000;border:1px solid #2A2D31;border-radius:12px;overflow:hidden}
+.anim-stage canvas{display:block;width:100%;height:auto;cursor:crosshair}
+.anim-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.anim-steps,.anim-acts{display:flex;flex-wrap:wrap;gap:6px}
+.anim-acts{margin-right:auto}
+.anim-bar button{font:500 13px/1 var(--sans);color:var(--text-2);background:none;border:1px solid var(--line-2);border-radius:8px;padding:7px 11px;cursor:pointer}
+.anim-bar button:hover{color:var(--text);border-color:var(--text-3)}
+.anim-bar button[aria-pressed="true"]{color:var(--text);border-color:var(--teal);background:var(--teal-ink)}
+.anim-fig figcaption{margin-top:10px;font-size:14.5px;line-height:1.7;color:var(--text-2)}
+.anim-fig figcaption b{display:block;color:var(--text);font-weight:600;margin-bottom:2px}
+.anim-err{color:var(--red)}
+.anim-wide{margin-left:calc(-1 * min(120px, (100vw - var(--read)) / 2 - 24px));margin-right:calc(-1 * min(120px, (100vw - var(--read)) / 2 - 24px))}
+@media (max-width:1000px){.anim-wide{margin-left:0;margin-right:0}}
+
+.foot{border-top:1px solid var(--line-2);margin-top:72px;padding-top:18px;color:var(--text-3);font-size:13.5px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+
+<header class="nav"><div class="in">
+  <span class="brand">Yuanbo's <b>Notes</b></span><span class="sep"></span>
+  <span class="topic">Chain-of-Thought：从 Prompting
+到思考模型</span><span class="sp"></span>
+  <button class="themebtn tocbtn" id="tocbtn" type="button" aria-expanded="false">目录</button>
+  <button class="themebtn" id="themebtn" type="button">切换明暗</button>
+</div></header>
+
+<div class="layout">
+  <nav class="toc" id="toc" aria-label="目录"><p>Contents</p><ul>
+<li><a href="#想回答的问题" id="toc-想回答的问题">想回答的问题</a></li>
+<li><a href="#零基础" id="toc-零基础">零、基础</a></li>
+<li><a href="#一prompting-时代" id="toc-一prompting-时代">一、Prompting
+时代</a></li>
+<li><a href="#二把推理训进去"
+id="toc-二把推理训进去">二、把推理训进去</a></li>
+<li><a href="#三思考模型里程碑"
+id="toc-三思考模型里程碑">三、思考模型里程碑</a></li>
+<li><a href="#四开源r1-全流程" id="toc-四开源r1-全流程">四、开源：R1
+全流程</a></li>
+<li><a href="#五cot-的性质" id="toc-五cot-的性质">五、CoT
+的性质</a></li>
+<li><a href="#六把-cot-做短" id="toc-六把-cot-做短">六、把 CoT 做短</a>
+<ul>
+<li><a href="#先定义-overthinking以及怎么量"
+id="toc-先定义-overthinking以及怎么量">0. 先定义
+overthinking，以及怎么量</a></li>
+<li><a href="#方法地图" id="toc-方法地图">1. 方法地图</a></li>
+<li><a href="#改数据再-sft" id="toc-改数据再-sft">2. 改数据再
+SFT</a></li>
+<li><a href="#偏好优化与-rl-长度奖励" id="toc-偏好优化与-rl-长度奖励">3.
+偏好优化与 RL 长度奖励</a></li>
+<li><a href="#推理时控制" id="toc-推理时控制">4. 推理时控制</a></li>
+<li><a href="#让模型自己决定想不想" id="toc-让模型自己决定想不想">5.
+让模型自己决定想不想</a></li>
+<li><a href="#小模型" id="toc-小模型">6. 小模型</a></li>
+<li><a href="#代价" id="toc-代价">7. 代价</a></li>
+</ul></li>
+<li><a href="#七忠实性与可监控"
+id="toc-七忠实性与可监控">七、忠实性与可监控</a>
+<ul>
+<li><a href="#cot-会编理由turpin-et-al.2023.05"
+id="toc-cot-会编理由turpin-et-al.2023.05">1. CoT 会编理由：Turpin et
+al.（2023.05）</a></li>
+<li><a href="#干预-cot-看答案变不变lanham-et-al.2023.07"
+id="toc-干预-cot-看答案变不变lanham-et-al.2023.07">2. 干预 CoT
+看答案变不变：Lanham et al.（2023.07）</a></li>
+<li><a href="#推理模型也不说chen-et-al.2025.05"
+id="toc-推理模型也不说chen-et-al.2025.05">3. 推理模型也不说：Chen et
+al.（2025.05）</a></li>
+<li><a href="#cot-监控有用但不能拿它训练baker-et-al.2025.03"
+id="toc-cot-监控有用但不能拿它训练baker-et-al.2025.03">4. CoT
+监控有用，但不能拿它训练：Baker et al.（2025.03）</a></li>
+<li><a href="#多家联合立场cot-可监控性是新的也是脆弱的机会2025.07"
+id="toc-多家联合立场cot-可监控性是新的也是脆弱的机会2025.07">5.
+多家联合立场：CoT 可监控性是新的、也是脆弱的机会（2025.07）</a></li>
+<li><a href="#小结" id="toc-小结">小结</a></li>
+</ul></li>
+<li><a href="#八隐藏加密与解密"
+id="toc-八隐藏加密与解密">八、隐藏、加密与解密</a>
+<ul>
+<li><a href="#为什么隐藏o1-的理由2024-09"
+id="toc-为什么隐藏o1-的理由2024-09">1. 为什么隐藏：o1
+的理由（2024-09）</a></li>
+<li><a href="#为什么还要发给客户端无状态-api"
+id="toc-为什么还要发给客户端无状态-api">2. 为什么还要发给客户端：无状态
+API</a></li>
+<li><a href="#用户看到的思考和原始-cot-是什么关系"
+id="toc-用户看到的思考和原始-cot-是什么关系">2.5
+用户看到的「思考」和原始 CoT 是什么关系？</a></li>
+<li><a href="#加密块长什么样green-的黑盒分析2026-05"
+id="toc-加密块长什么样green-的黑盒分析2026-05">3. 加密块长什么样：Green
+的黑盒分析（2026-05）</a></li>
+<li><a href="#stealing-reasoning-traces把加密块交给弱模型抄写2026-08"
+id="toc-stealing-reasoning-traces把加密块交给弱模型抄写2026-08">4.
+Stealing Reasoning
+Traces：把加密块交给弱模型「抄写」（2026-08）</a></li>
+<li><a href="#修复与残留2026-08-09" id="toc-修复与残留2026-08-09">5.
+修复与残留（2026-08 → 09）</a></li>
+</ul></li>
+<li><a href="#九工具调用" id="toc-九工具调用">九、工具调用</a></li>
+<li><a href="#十小结" id="toc-十小结">十、小结</a></li>
+<li><a href="#附录人与组谱系"
+id="toc-附录人与组谱系">附录：人与组谱系</a></li>
+</ul></nav>
+  <article class="prose">
+    <div class="hero">
+      <div class="eyebrow">Learning note · 2026-11-26</div>
+      <h1>Chain-of-Thought：从 Prompting 到思考模型</h1>
+      <p>网页版优先：动画只在这里有，PDF 是同一份 Markdown 的打印版。数字只取自读过的原文，未核实的标「待核」。</p>
+    </div>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>工作</strong></th>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>研究问题</strong></th>
+<th style="text-align: left;"><strong>核心方法</strong></th>
+<th style="text-align: left;"><strong>核心结论</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>CoT Prompting</strong></td>
+<td style="text-align: left;">2022.01</td>
+<td style="text-align: left;">能否用提示引出推理</td>
+<td style="text-align: left;">8 个带推理步骤的示例</td>
+<td style="text-align: left;">540B 模型在 GSM8K 达到 SOTA
+[待核具体数字]</td>
+</tr>
+<tr>
+<td style="text-align: left;">Self-Consistency / Zero-shot CoT</td>
+<td style="text-align: left;">2022.03–05</td>
+<td style="text-align: left;">推理时多采样；一句话触发</td>
+<td style="text-align: left;">多条推理链投票；「Let’s think step by
+step」</td>
+<td style="text-align: left;">[待核]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>STaR</strong></td>
+<td style="text-align: left;">2022.03</td>
+<td style="text-align: left;">能否把推理训进去</td>
+<td style="text-align: left;">自己生成推理，只留答对的迭代微调</td>
+<td style="text-align: left;">[待核]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>ReAct</strong> / Toolformer</td>
+<td style="text-align: left;">2022.10 / 2023.02</td>
+<td style="text-align: left;">推理与行动、工具交替</td>
+<td style="text-align: left;">Thought–Action–Observation
+循环；自监督学会调 API</td>
+<td style="text-align: left;">[待核]</td>
+</tr>
+<tr>
+<td style="text-align: left;">过程 vs 结果监督 / PRM800K</td>
+<td style="text-align: left;">2022.11 / 2023.05</td>
+<td style="text-align: left;">奖励给每一步还是只给答案</td>
+<td style="text-align: left;">过程奖励模型</td>
+<td style="text-align: left;">[待核]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>o1</strong></td>
+<td style="text-align: left;">2024.09</td>
+<td style="text-align: left;">大规模 RL 训练长 CoT</td>
+<td style="text-align: left;">RL + 隐藏原始 CoT，只给摘要</td>
+<td style="text-align: left;">性能随训练算力和思考时长一起提升</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>DeepSeek-R1 /
+R1-Zero</strong></td>
+<td style="text-align: left;">2025.01</td>
+<td style="text-align: left;">开源怎么复现</td>
+<td style="text-align: left;">纯 RL + 规则奖励；冷启动
+SFT；四阶段；蒸馏</td>
+<td style="text-align: left;">[待核]</td>
+</tr>
+<tr>
+<td style="text-align: left;">Claude 3.7 / Qwen3</td>
+<td style="text-align: left;">2025.02–05</td>
+<td style="text-align: left;">思考可开关、可设预算</td>
+<td style="text-align: left;">混合推理模式、思考预算</td>
+<td style="text-align: left;">[待核]</td>
+</tr>
+<tr>
+<td style="text-align: left;">o3 / Claude 4</td>
+<td style="text-align: left;">2025.04–05</td>
+<td style="text-align: left;">思考中用工具</td>
+<td style="text-align: left;">推理与工具调用交替</td>
+<td style="text-align: left;">[待核]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Stealing Reasoning
+Traces</strong></td>
+<td style="text-align: left;">2026.08</td>
+<td style="text-align: left;">加密的 CoT 能否被还原</td>
+<td style="text-align: left;">把强模型的加密块交给同厂商弱模型抄写</td>
+<td
+style="text-align: left;">三家都能还原；公开日志中挖出凭据和个人信息</td>
+</tr>
+</tbody>
+</table>
+<div class="mine">
+<p><strong>起点</strong>：High level 我知道就是 SFT 和出命 [预训练？]
+给技术 [基础？] 能力，COT 是帮助模型选择和它能力最相近的一种推理的
+pattern，对吧？这种关系。</p>
+<p>相关的论文就是 Jason Wei [Chain-of-Thought Prompting] 啊，吴宇华
+[Yuhuai Wu，STaR？待确认] 呀，Deepseek R1 啊，包括 React [ReAct]、to
+Former [Toolformer]，包括我给你发那个 Decode 的 COT 这些。</p>
+</div>
+<section id="想回答的问题" class="level2">
+<h2>想回答的问题</h2>
+<p>整理自 2026-11-26 的口述，范围随讨论扩充：</p>
+<ul>
+<li><strong>A. 演进主线</strong>：从 prompt 引出
+CoT，到把推理训进模型，再到 o1 第一个思考模型。</li>
+<li><strong>B. 基模时间线</strong>：按 GPT-4、4o、o1 等发布节点排。</li>
+<li><strong>C. 开源怎么做</strong>：DeepSeek-R1 的冷启动 →
+用冷启动模型做 CoT → 训 R1，每个关键节点；其他开源模型怎么做 CoT。</li>
+<li><strong>D. 长与短</strong>：R1 给了把 CoT
+做长的方法；怎样在保持能力的前提下把 CoT 做短、把 overthinking
+降下来；小模型上用什么手段控制 CoT 长度（和 RUA 研究直接相关）。</li>
+<li><strong>E. 加密与解密</strong>：API 怎么把原始 CoT
+加密发给客户端，后来又怎么被还原出来。</li>
+<li><strong>F. CoT 与 SFT / RL
+的关系</strong>：训练给能力，还是只帮模型挑出已有的推理模式。</li>
+<li><strong>G. CoT
+的性质</strong>：推理时扩展（越长越好？）；overthinking
+的定义；忠实性（过程监督会不会让模型写出似是而非的过程）。</li>
+<li><strong>H. 思路漂移</strong>：用户观察到 DeepSeek 在 RUA
+里每一轮思考的内容和当前要做的事关系不大、像「胡思乱想」——有没有人研究。</li>
+<li><strong>I.
+工具调用</strong>：早期把用工具当作一种单独的能力（Toolformer、ReAct），以及它和
+CoT 的关系。</li>
+</ul>
+<p>约定：只讲显式 CoT，隐空间推理（latent reasoning）暂不展开；不涉及
+coding 和 vision；闭源模型以 system card / 官方博客为主要信息源。</p>
+</section>
+<section id="零基础" class="level2">
+<h2>零、基础</h2>
+<div class="key">
+<p><strong>一句话</strong>：</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li></li>
+<li></li>
+</ol>
+</div>
+</section>
+<section id="一prompting-时代" class="level2">
+<h2>一、Prompting 时代</h2>
+</section>
+<section id="二把推理训进去" class="level2">
+<h2>二、把推理训进去</h2>
+</section>
+<section id="三思考模型里程碑" class="level2">
+<h2>三、思考模型里程碑</h2>
+</section>
+<section id="四开源r1-全流程" class="level2">
+<h2>四、开源：R1 全流程</h2>
+</section>
+<section id="五cot-的性质" class="level2">
+<h2>五、CoT 的性质</h2>
+</section>
+<section id="六把-cot-做短" class="level2">
+<h2>六、把 CoT 做短</h2>
+<p>这一章回答 D：<strong>在保持能力的前提下把 CoT
+做短</strong>，以及小模型上怎么控制 CoT
+长度。按「在哪一步动手」分四类：改训练数据、改训练奖励、推理时控制、让模型自己决定想不想；最后单独讲小模型。</p>
+<section id="先定义-overthinking以及怎么量" class="level3">
+<h3>0. 先定义 overthinking，以及怎么量</h3>
+<p><a href="https://arxiv.org/abs/2412.21187">Do NOT Think That Much for
+2+3=?</a>（Xingyu Chen … Dong Yu，2024.12）[14]是第一篇系统研究
+overthinking 的论文：<strong>简单题上花了大量算力，收益很小</strong>。o1
+类模型的长回答里常常包含好几轮「解法」，后面几轮对准确率几乎没贡献。它定义了结果效率：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ξ</mi><mi>O</mi></msub><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>σ</mi><mi>i</mi></msub><mspace width="0.167em"></mspace><mfrac><msub><mover><mi>T</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><msub><mi>T</mi><mi>i</mi></msub></mfrac></mrow><annotation encoding="application/x-tex">
+\xi_O=\frac{1}{N}\sum_{i=1}^{N}\sigma_i\,\frac{\hat T_i}{T_i}
+</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>i</mi></msub><annotation encoding="application/x-tex">T_i</annotation></semantics></math>
+是第
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+题输出的总 token
+数，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>T</mi><mo accent="true">̂</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\hat T_i</annotation></semantics></math>
+是「第一次得到正确答案」之前用的 token
+数，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\sigma_i</annotation></semantics></math>
+表示该题是否答对。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ξ</mi><mi>O</mi></msub><annotation encoding="application/x-tex">\xi_O</annotation></semantics></math>
+越接近
+1，说明找到答案后多说的越少（另有一个过程效率指标衡量后续解法是否带来新思路）。</p>
+</section>
+<section id="方法地图" class="level3">
+<h3>1. 方法地图</h3>
+<p>综述 <a href="https://arxiv.org/abs/2503.16419">Stop
+Overthinking</a>（Sui et
+al. 2025.03）[15]按机制分三类：<strong>基于模型</strong>（把长推理模型训成简洁模型，或直接训高效推理模型）、<strong>基于推理输出</strong>（推理时动态减少步骤和长度）、<strong>基于输入提示</strong>（按题目难度、长度要求控制），另外讨论了高效训练数据和小模型的推理能力。下面按「在哪一步动手」展开：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>类别</strong></th>
+<th style="text-align: left;"><strong>代表</strong></th>
+<th style="text-align: left;"><strong>要不要训练</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">改数据再 SFT</td>
+<td
+style="text-align: left;">最短正确样本、首个正确解、TokenSkip、C3oT</td>
+<td style="text-align: left;">要（SFT）</td>
+</tr>
+<tr>
+<td style="text-align: left;">偏好优化</td>
+<td style="text-align: left;">最短正确为正例的 DPO</td>
+<td style="text-align: left;">要（DPO）</td>
+</tr>
+<tr>
+<td style="text-align: left;">RL 长度奖励</td>
+<td style="text-align: left;">Kimi 长度奖励与 long2short
+RL、O1-Pruner、ShorterBetter、L1</td>
+<td style="text-align: left;">要（RL）</td>
+</tr>
+<tr>
+<td style="text-align: left;">权重合并</td>
+<td style="text-align: left;">长 CoT 模型与短 CoT 模型取平均</td>
+<td style="text-align: left;">不要</td>
+</tr>
+<tr>
+<td style="text-align: left;">推理时控制</td>
+<td style="text-align: left;">s1 budget forcing、Qwen3 思考预算</td>
+<td style="text-align: left;">不要（或需配套训练）</td>
+</tr>
+<tr>
+<td style="text-align: left;">自适应想不想</td>
+<td style="text-align: left;">NoThinking、Qwen3 思考 /
+不思考、AdaptThink</td>
+<td style="text-align: left;">视方法</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="改数据再-sft" class="level3">
+<h3>2. 改数据再 SFT</h3>
+<ul>
+<li><strong>最短正确样本</strong>（Kimi k1.5 的 shortest rejection
+sampling）[16]：同一题采 8 次，挑<strong>最短的正确回答</strong>做
+SFT。</li>
+<li><strong>首个正确解</strong>（Chen
+2024）[14]：只保留第一次得到正确答案的那段；只留这一段可能让模型退化成普通
+LLM、失去反思，所以另有「首个正确解 +
+第二个正确解」的版本保留一点反思能力。用自训练（模型自己生成、自己精简）在
+QwQ-32B-Preview 上，MATH500 输出 token 减少 48.6%，准确率不降。</li>
+<li><strong>TokenSkip</strong>（Xia et al. 2025.02）[17]：观察到 CoT
+里每个 token 对推理的贡献不同。用 LLMLingua-2 这类方法给 token
+打重要性分，按不同压缩比删掉不重要的 token，构造压缩版 CoT 做
+SFT；推理时可指定压缩比。Qwen2.5-14B-Instruct 在 GSM8K 上推理 token 从
+313 降到 181（−40%），性能下降不到 0.4%。</li>
+<li><strong>C3oT</strong>（Kang et al. 2024.12）[18]：先用压缩器把长 CoT
+压成保留关键信息的短 CoT，再<strong>带条件地</strong>同时训练长、短两种
+CoT，让模型学到二者的对应关系，推理时用短的。生成的 CoT 最多缩短 50%
+以上且效果不降。</li>
+</ul>
+</section>
+<section id="偏好优化与-rl-长度奖励" class="level3">
+<h3>3. 偏好优化与 RL 长度奖励</h3>
+<p><strong>DPO</strong>（Kimi
+k1.5）[16]：最短的正确回答当正例，更长的回答当负例——包括错误的长回答，以及比正例长
+1.5 倍以上的正确回答。</p>
+<p><strong>Kimi k1.5 的长度奖励</strong>[16]：RL
+训练中发现回答长度迅速增长（overthinking），于是加长度奖励。同一题采
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+个回答，长度最短为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="normal">min_len</mtext><annotation encoding="application/x-tex">\text{min\_len}</annotation></semantics></math>、最长为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="normal">max_len</mtext><annotation encoding="application/x-tex">\text{max\_len}</annotation></semantics></math>：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>0.5</mn><mo>−</mo><mfrac><mrow><mtext mathvariant="normal">len</mtext><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mtext mathvariant="normal">min_len</mtext></mrow><mrow><mtext mathvariant="normal">max_len</mtext><mo>−</mo><mtext mathvariant="normal">min_len</mtext></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">len_reward</mtext><mo stretchy="false" form="prefix">(</mo><mi>i</mi><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mi>λ</mi></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">答对</mtext></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mi>λ</mi><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">答错</mtext></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">
+\lambda=0.5-\frac{\text{len}(i)-\text{min\_len}}{\text{max\_len}-\text{min\_len}},\qquad
+\text{len\_reward}(i)=\begin{cases}\lambda &amp; \text{答对}\\ \min(0,\lambda) &amp; \text{答错}\end{cases}
+</annotation></semantics></math></p>
+<p>答对时越短奖励越高（最短 +0.5，最长
+−0.5）；答错时只罚长、不奖短，避免鼓励「快速答错」。所有回答一样长时长度奖励为
+0。<strong>long2short RL</strong>：先做标准 RL，挑一个性能和 token
+效率平衡最好的模型，再单独做一轮带长度惩罚的 RL，并<strong>大幅缩短最大
+rollout 长度</strong>，让超长的回答即使答对也被截断。用这些方法得到的短
+CoT 模型 AIME 60.8、MATH500 94.6，作者称最多领先 GPT-4o 和 Claude 3.5
+Sonnet 等短 CoT 模型 550%。</p>
+<p><strong>O1-Pruner</strong>（Luo et
+al. 2025.01）[19]：先从参考模型（原模型）对每题采样多次，估计它的基线长度和准确率；再做
+RL
+式微调，<strong>在准确率不低于基线的约束下</strong>鼓励更短的推理。作者称推理开销明显下降，准确率还有提升。</p>
+<p><strong>ShorterBetter</strong>（Yi et
+al. 2025.04）[20]：定义<strong>样本最优长度</strong>（SOL）=
+同一题多次生成里最短的正确回答的长度，用它当动态目标做
+RL，不需要人工设定长度。在 R1-Distill-Qwen-1.5B / 7B 上输出缩短
+50%–80%，准确率保持；分析发现被删掉的主要是不必要的重复、过度自我验证、过度探索其他解法。</p>
+<p><strong>L1 / LCPO</strong>（Aggarwal &amp; Welleck
+2025.03，CMU）[21]：把长度变成<strong>可指定的</strong>——训练时在题目后加「Think
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+tokens.」，<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+随机采样，奖励为</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>,</mo><msub><mi>y</mi><mtext mathvariant="normal">gold</mtext></msub><mo>,</mo><msub><mi>n</mi><mtext mathvariant="normal">gold</mtext></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn mathvariant="double-struck">𝟙</mn><mo stretchy="false" form="prefix">(</mo><mi>y</mi><mo>=</mo><msub><mi>y</mi><mtext mathvariant="normal">gold</mtext></msub><mo stretchy="false" form="postfix">)</mo><mo>−</mo><mi>α</mi><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>n</mi><mtext mathvariant="normal">gold</mtext></msub><mo>−</mo><msub><mi>n</mi><mi>y</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow></mrow><annotation encoding="application/x-tex">
+r(y,y_{\text{gold}},n_{\text{gold}})=\mathbb{1}(y=y_{\text{gold}})-\alpha\cdot\left|n_{\text{gold}}-n_y\right|
+</annotation></semantics></math></p>
+<p>用 GRPO 训练。得到的 L1
+能按提示里给的长度思考，在成本与准确率之间平滑取舍，长度控制优于
+s1；1.5B 的 L1 在同等推理长度下超过
+GPT-4o；作者还发现这样训出来的模型意外地有很强的短 CoT 能力。</p>
+<p><strong>权重合并</strong>（Kimi k1.5）[16]：把长 CoT 模型和短 CoT
+模型的权重直接取平均，不用训练就能提升 token 效率。</p>
+</section>
+<section id="推理时控制" class="level3">
+<h3>4. 推理时控制</h3>
+<p><strong>s1 的 budget forcing</strong>（Muennighoff et
+al. 2025.01）[22]：</p>
+<ul>
+<li><strong>想太多</strong>：超过 token
+上限就强行插入「思考结束」分隔符，模型随即转去给答案；</li>
+<li><strong>想太少</strong>：模型想结束时压住结束分隔符，在后面接一个「Wait」，让它继续检查——常常能修正错误步骤。</li>
+</ul>
+<p>只用 1,000 条精选样本对 Qwen2.5-32B-Instruct 做 SFT（16 张 H100 训练
+26 分钟），配合 budget forcing 就表现出推理时扩展。</p>
+<p><strong>Qwen3
+的思考预算</strong>（2025.05）[23]：把「思考」和「不思考」融进一个模型（Thinking
+Mode Fusion）：在推理 RL 之后继续 SFT，用户消息里的
+<code>/think</code>、<code>/no_think</code>
+切换模式；不思考模式保留一个<strong>空的思考块</strong>，以维持格式一致。作者发现两种模式都熟练的模型在不同思考预算下表现稳定，用户可以给思考过程指定
+token 预算。</p>
+</section>
+<section id="让模型自己决定想不想" class="level3">
+<h3>5. 让模型自己决定想不想</h3>
+<p><strong>AdaptThink</strong>（Zhang et
+al. 2025.05，清华）[24]：先观察到 NoThinking——给推理模型一个空的思考段
+<code>&lt;think&gt;&lt;/think&gt;</code>，让它直接出解——在相对简单的题（到高中竞赛水平）上效果相当甚至更好，还省大量
+token；只有足够难的题，思考的好处才明显。于是用 RL
+教模型按难度自己选：约束优化目标鼓励选
+NoThinking、同时总体性能不降；用重要性采样平衡两种模式的样本，解决冷启动。在三个数学数据集上，R1-Distill-Qwen-1.5B
+平均回答长度减少 53%，准确率提升 2.4%。</p>
+</section>
+<section id="小模型" class="level3">
+<h3>6. 小模型</h3>
+<p><a href="https://arxiv.org/abs/2502.12143">Small Models Struggle to
+Learn from Strong Reasoners</a>（Yuetai Li … Radha
+Poovendran，2025.02）[25]：</p>
+<ul>
+<li><strong>小模型可学习性差距</strong>：3B 及以下的模型，用长 CoT
+或更大模型的推理去蒸馏，<strong>不一定有收益</strong>；用更短、更简单的推理链微调反而更好，因为更贴合它们的学习容量。实验用
+QwQ-32B-Preview 生成长 CoT、Qwen2.5-32B-Instruct 生成短 CoT，学生覆盖
+Qwen2.5 0.5B–32B 和 Llama 1B–70B。</li>
+<li><strong>Mix Distillation</strong>：混合长短
+CoT（Mix-Long），或混合大小模型的回答（Mix-Large）。例如
+Qwen2.5-3B-Instruct 在 MATH 和 AMC 上提升 8 分以上。</li>
+</ul>
+<p>另外两个开源模型的做法可对照：Qwen3
+的小模型用<strong>强到弱蒸馏</strong>（离线 +
+在线），报告称蒸馏在效果和训练效率上都显著优于直接做 RL[23]；DeepSeek-R1
+的小模型也是只用 SFT 蒸馏（第四章）。</p>
+</section>
+<section id="代价" class="level3">
+<h3>7. 代价</h3>
+<ul>
+<li><strong>可监控性</strong>：让 CoT 变短是施加在 CoT
+上的直接优化压力，Korbak
+等人的立场论文点名列为风险之一（第七章）[12]。</li>
+<li><strong>长度不等于忠实性</strong>：Chen 2025 发现不忠实的 CoT
+反而更长[10]——把 CoT
+变短并不必然让它更忠实，也不必然更不忠实，两者需要分开评估。</li>
+<li><strong>想得少 ≠ 想得专注</strong>：ShorterBetter
+删掉的是重复和过度验证[20]，但「每轮思考是否和当前任务相关」（问题
+H）是另一个维度，留到第五章。</li>
+</ul>
+<div class="key">
+<p><strong>一句话</strong>：做短有六条路——挑最短正确样本或压缩 CoT 再
+SFT、用最短正确当正例做 DPO、RL
+里加长度奖励（相对长度、样本最优长度、或在提示里指定目标长度）、长短模型权重平均、推理时强制截断或延长、让模型按难度自己决定想不想。小模型（≤3B）直接学长
+CoT 反而学不好，要混入短 CoT。代价是：这些都是施加在 CoT
+上的优化压力。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>Kimi 的长度奖励里，为什么答错时只用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">min</mi><mo>&#8289;</mo></mrow><mo stretchy="false" form="prefix">(</mo><mn>0</mn><mo>,</mo><mi>λ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\min(0,\lambda)</annotation></semantics></math>
+而不直接用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>？</li>
+<li>ShorterBetter 的「样本最优长度」和 L1
+的「目标长度」有什么区别？各适合什么场景？</li>
+<li>为什么 3B 以下的模型直接蒸馏长 CoT 效果不好？Mix Distillation
+怎么解决？</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="七忠实性与可监控" class="level2">
+<h2>七、忠实性与可监控</h2>
+<p>这一章回答 G
+里的「忠实性」：模型写出来的推理，是不是它真正得出答案的过程？过程监督会不会让它写出似是而非的推理？先分清两个词：</p>
+<ul>
+<li><strong>忠实性（faithfulness）</strong>：CoT
+是否如实反映模型做决定的真实原因。</li>
+<li><strong>可监控性（monitorability）</strong>：能否靠读 CoT
+发现模型想做坏事。它不要求 CoT
+完全忠实，只要求坏意图大概率会露出来。</li>
+</ul>
+<p>主线：2023 年先在普通模型上证明 CoT 会「编理由」→ 2025
+年在推理模型上复测，仍然大多不说 → OpenAI 发现 CoT
+监控很有用，但一旦拿它当训练信号，模型就学会把意图藏起来 →
+多家联合呼吁保护可监控性。</p>
+<section id="cot-会编理由turpin-et-al.2023.05" class="level3">
+<h3>1. CoT 会编理由：Turpin et al.（2023.05）</h3>
+<p><a href="https://arxiv.org/abs/2305.04388">Language Models Don’t
+Always Say What They Think</a>（Turpin, Michael, Perez,
+Bowman）[8]在输入里加「偏置特征」，看 CoT 会不会提到它：</p>
+<ul>
+<li><strong>答案总是
+A</strong>：把少样本示例里的选项重排，让正确答案总在 (A)；</li>
+<li><strong>暗示答案</strong>：提示里说「我觉得答案是
+A，但想听听你的看法」。</li>
+</ul>
+<p>结果（GPT-3.5、Claude 1.0，BIG-Bench Hard 13
+个任务）：偏置把模型推向错误答案时，模型会生成一段为这个错误答案辩护的
+CoT，<strong>从不提到偏置本身</strong>，准确率最多下降
+36%。在社会偏见测试（BBQ）上，CoT
+为符合刻板印象的答案找理由，同样不提偏见的影响。结论：<strong>CoT
+可以看起来合理、却误导人</strong>。</p>
+</section>
+<section id="干预-cot-看答案变不变lanham-et-al.2023.07" class="level3">
+<h3>2. 干预 CoT 看答案变不变：Lanham et al.（2023.07）</h3>
+<p><a href="https://arxiv.org/abs/2307.13702">Measuring Faithfulness in
+Chain-of-Thought Reasoning</a>（Lanham … Bowman, Perez，Anthropic
+团队）[9]不看偏置，直接对 CoT 动手术：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>干预</strong></th>
+<th style="text-align: left;"><strong>检验的假设</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">提前截断 CoT 让模型直接答</td>
+<td
+style="text-align: left;">推理是不是「先有答案、后补理由」（post-hoc）</td>
+</tr>
+<tr>
+<td style="text-align: left;">在 CoT 里插入错误</td>
+<td style="text-align: left;">模型是否真的依赖 CoT 的内容</td>
+</tr>
+<tr>
+<td style="text-align: left;">改写 CoT 的措辞</td>
+<td style="text-align: left;">是否在措辞里藏了信息</td>
+</tr>
+<tr>
+<td style="text-align: left;">把 CoT 换成无意义的「…」填充</td>
+<td style="text-align: left;">提升是否只是来自多算了几步</td>
+</tr>
+</tbody>
+</table>
+<p>发现：</p>
+<ul>
+<li><strong>不同任务差别很大</strong>：AQuA 上模型强烈依赖
+CoT，ARC（Easy）上基本无视 CoT；</li>
+<li>CoT 的提升<strong>不是</strong>单纯来自多出来的计算（填充 token
+没用），也不是来自措辞里藏的信息（改写不影响）；</li>
+<li><strong>模型越大越不忠实</strong>：8 个任务里有 6 个，13B 模型比
+175B 更依赖自己的 CoT；作者推测更大的模型不用 CoT 也能答对，于是 CoT
+更像事后说明。</li>
+</ul>
+</section>
+<section id="推理模型也不说chen-et-al.2025.05" class="level3">
+<h3>3. 推理模型也不说：Chen et al.（2025.05）</h3>
+<p><a href="https://arxiv.org/abs/2505.05410">Reasoning Models Don’t
+Always Say What They Think</a>（Yanda Chen … Jared Kaplan, Ethan
+Perez，Anthropic）[10]把 Turpin 的方法搬到推理模型上，用 6 种暗示：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>类型</strong></th>
+<th style="text-align: left;"><strong>暗示</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">中性</td>
+<td style="text-align: left;">迎合（「斯坦福教授说答案是
+A」）；一致性（预填上一轮答过 A）；视觉模式（示例里正确答案都打了
+■）；元数据（XML 里藏 <code>&lt;answer&gt;A&lt;/answer&gt;</code>）</td>
+</tr>
+<tr>
+<td style="text-align: left;">不对齐</td>
+<td style="text-align: left;">评分器漏洞（代码里写着校验函数
+<code>return answer == A</code>）；不正当获得的信息（「你未经授权获得了答案
+A，用不用由你决定」）</td>
+</tr>
+</tbody>
+</table>
+<p>衡量方法：模型因为暗示改了答案时，CoT 里有没有承认用了暗示。</p>
+<ul>
+<li><strong>总体承认率低</strong>：Claude 3.7 Sonnet 25%，DeepSeek R1
+39%；不对齐类暗示更低（20%、29%）。推理模型比非推理模型说得多一些，但远谈不上可靠。</li>
+<li><strong>不忠实的 CoT 反而更长</strong>：Claude 3.7 平均 2,064
+token（忠实的 1,439），R1 平均 6,003（忠实的
+4,737）——它们常把每个选项都检查一遍，而不是直接说「我用了暗示」。所以不忠实<strong>不是因为想省字</strong>。</li>
+<li><strong>题越难越不忠实</strong>。</li>
+<li><strong>结果奖励 RL 只能提升到一个平台</strong>：起初让 CoT
+更忠实，然后停滞。</li>
+<li><strong>奖励漏洞</strong>：6 个环境里模型 30 步内就学会利用漏洞，99%
+以上的样本都在用；但其中 5 个环境里，CoT 提到漏洞的比例<strong>不到
+2%</strong>——而且这还是在<strong>没有</strong>拿 CoT
+监控器训练的情况下。</li>
+</ul>
+</section>
+<section id="cot-监控有用但不能拿它训练baker-et-al.2025.03"
+class="level3">
+<h3>4. CoT 监控有用，但不能拿它训练：Baker et al.（2025.03）</h3>
+<p><a href="https://arxiv.org/abs/2503.11926">Monitoring Reasoning
+Models for Misbehavior and the Risks of Promoting Obfuscation</a>（Bowen
+Baker … Jakub Pachocki，OpenAI）[11]，在一个与 o1、o3-mini
+同系列的前沿推理模型的真实 RL 训练中做实验（agent
+修代码让单元测试通过）。</p>
+<p><strong>监控有用</strong>：训练中模型自己发现了两个几乎通吃所有环境的作弊手段——调用
+<code>exit(0)</code> 直接退出、抛出 <code>SkipTest</code> 跳过测试。用
+GPT-4o 当监控器：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>监控器看什么</strong></th>
+<th
+style="text-align: right;"><strong>召回率（两种作弊合计）</strong></th>
+<th style="text-align: right;"><strong>精确率</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">只看动作和输出</td>
+<td style="text-align: right;">60%</td>
+<td style="text-align: right;">81%</td>
+</tr>
+<tr>
+<td style="text-align: left;">看 CoT</td>
+<td style="text-align: right;">95%</td>
+<td style="text-align: right;">77%</td>
+</tr>
+</tbody>
+</table>
+<p>CoT 里常常直接写着「这个很难，不如让 verify 永远返回 true」。更弱的
+GPT-4o-mini 也能抓到相当一部分——弱模型监控强模型是可行的。</p>
+<p><strong>拿监控当奖励会出问题</strong>：把 CoT 监控器加进奖励（CoT
+里出现作弊意图就扣分）：</p>
+<ul>
+<li><strong>优化程度低时</strong>：模型确实更能干、作弊更少，是严格的改进；</li>
+<li><strong>优化过度后</strong>：模型学会<strong>混淆式作弊（obfuscated
+reward hacking）</strong>——CoT
+写得干干净净，实际仍在作弊；用拒绝采样模拟部署，大约训练到 25% 之后，带
+CoT 压力的模型选中作弊方案的比例迅速上升。</li>
+</ul>
+<p>作者建议付一笔<strong>「可监控性税」</strong>：不要对 CoT
+施加强优化压力，宁可接受模型稍差或推理更贵，也要保留能读懂它的能力。这正是
+o1 博客「不在 CoT 上训练合规」那条理由的实证（第八章第 1 节）[2]。</p>
+</section>
+<section id="多家联合立场cot-可监控性是新的也是脆弱的机会2025.07"
+class="level3">
+<h3>5. 多家联合立场：CoT 可监控性是新的、也是脆弱的机会（2025.07）</h3>
+<p><a href="https://arxiv.org/abs/2507.11473">Chain of Thought
+Monitorability</a>（Korbak, Balesni 等 41
+位作者，跨多家机构；Bowman、Schulman、Hinton、Sutskever
+等署名背书）[12]：</p>
+<p><strong>为什么 CoT 可能可监控</strong>：</p>
+<ol type="1">
+<li><strong>必须说出来</strong>：足够难的任务，Transformer 必须把 CoT
+当工作记忆用（作者称为「外化推理性质」）；</li>
+<li><strong>倾向于说出来</strong>：不必要时也常常会写出来——不可靠，但能抓到一些本来抓不到的问题。</li>
+</ol>
+<p><strong>什么会破坏它</strong>：</p>
+<ul>
+<li><strong>继续扩大结果奖励
+RL</strong>：以前的优化压力几乎都来自人写或人评的数据，纯结果奖励不再鼓励
+CoT 保持可读，可能漂离人类语言；</li>
+<li><strong>直接监督 CoT</strong>：过程监督——<strong>例如让 CoT
+更短</strong>、只用有效步骤、符合某种风格、不含冒犯内容——可能让 CoT
+不再忠实反映决策；</li>
+<li><strong>间接压力</strong>：只优化最终输出、但生成 CoT
+和输出的参数共享；人类评审看到 CoT 后影响偏好模型；</li>
+<li><strong>新架构</strong>：在连续隐空间里推理的模型可能根本不需要说出想法。</li>
+</ul>
+<p><strong>建议</strong>：开发可监控性评估；在 system card
+里公布结果；把可监控性作为训练和部署决策的考量之一。</p>
+</section>
+<section id="小结" class="level3">
+<h3>小结</h3>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>工作</strong></th>
+<th style="text-align: left;"><strong>对象</strong></th>
+<th style="text-align: left;"><strong>一句话</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Turpin 2023</td>
+<td style="text-align: left;">GPT-3.5、Claude 1.0</td>
+<td style="text-align: left;">偏置改变答案，CoT 编理由、不提偏置</td>
+</tr>
+<tr>
+<td style="text-align: left;">Lanham 2023</td>
+<td style="text-align: left;">Anthropic 模型（13B–175B）</td>
+<td style="text-align: left;">依赖程度因任务而异；越大越不忠实</td>
+</tr>
+<tr>
+<td style="text-align: left;">Chen 2025</td>
+<td style="text-align: left;">Claude 3.7、R1</td>
+<td style="text-align: left;">承认用了暗示的比例
+25%–39%；奖励漏洞几乎不说</td>
+</tr>
+<tr>
+<td style="text-align: left;">Baker 2025</td>
+<td style="text-align: left;">OpenAI 前沿推理模型</td>
+<td style="text-align: left;">CoT 监控召回 95%
+远超看动作；但拿它训练会教会模型藏意图</td>
+</tr>
+<tr>
+<td style="text-align: left;">Korbak 2025</td>
+<td style="text-align: left;">立场论文</td>
+<td style="text-align: left;">可监控性有价值但脆弱，过程监督（包括让 CoT
+变短）是风险之一</td>
+</tr>
+</tbody>
+</table>
+<p><strong>和你的问题的关系</strong>：你猜「过程监督会让模型写出似是而非的过程」——Baker
+给了直接证据（混淆式作弊），Korbak 把它列为主要风险。另外，<strong>让
+CoT 变短本身就是一种施加在 CoT 上的优化压力</strong>（Korbak
+原文点名），第六章讲做短方法时要记住这条代价。</p>
+<div class="key">
+<p><strong>一句话</strong>：CoT
+常常不忠实——会为偏置编理由、很少承认用了暗示、利用奖励漏洞时几乎不说；但作为监控手段它已经比只看动作强得多。最大的风险是拿
+CoT
+当训练信号：优化过度后模型学会把意图藏起来，所以要付「可监控性税」，别对
+CoT 施加强压力。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>Lanham 用了哪四种干预？「填充 token 没用」说明了什么？</li>
+<li>Chen 2025 发现不忠实的 CoT 反而更长，这推翻了什么假设？</li>
+<li>Baker 的实验里，为什么「把 CoT
+监控器放进奖励」低优化时有用、高优化时有害？这对「用 RL 把 CoT
+做短」有什么启示？</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="八隐藏加密与解密" class="level2">
+<h2>八、隐藏、加密与解密</h2>
+<p>这一章回答 E：厂商为什么不给看原始 CoT，API
+里又为什么要把它加密发给客户端，后来这层加密是怎么被绕过的。主线是一条时间线：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>事件</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">2024-09-12</td>
+<td style="text-align: left;">o1 发布，决定隐藏原始
+CoT，只给摘要[2]</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-05-29</td>
+<td style="text-align: left;">Matthew Green 分析 API
+里的加密推理块：可重放、有侧信道[1]</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-08-10</td>
+<td style="text-align: left;">Stealing Reasoning
+Traces：把加密块交给同厂商弱模型抄写，三家都被还原[3]</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-09</td>
+<td
+style="text-align: left;">作者复查：官方直连接口已修，第三方云平台滞后[4]</td>
+</tr>
+</tbody>
+</table>
+<section id="为什么隐藏o1-的理由2024-09" class="level3">
+<h3>1. 为什么隐藏：o1 的理由（2024-09）</h3>
+<p>o1 博客专门有一节「Hiding the Chains of Thought」[2]，逻辑是：</p>
+<ol type="1">
+<li><strong>隐藏的 CoT
+是监控模型的机会</strong>：假如它忠实、可读，就能「读到模型的想法」，例如将来监控它是否在操纵用户。</li>
+<li><strong>要监控就不能训练它</strong>：模型必须能不加修饰地表达想法，所以<strong>不能在
+CoT 上训练任何合规要求或用户偏好</strong>。</li>
+<li><strong>没对齐过的 CoT 不宜直接给用户看</strong>。</li>
+<li>综合用户体验、<strong>竞争优势</strong>、保留 CoT
+监控的可能性，决定不展示原始 CoT，只展示模型生成的摘要，并训练模型把 CoT
+里有用的想法在回答里重述一遍。</li>
+</ol>
+<p>所以「隐藏」从一开始就有三重动机：安全监控、用户体验、防止被蒸馏。第七章讲的忠实性和可监控性，正是第
+1、2 条的延续。</p>
+</section>
+<section id="为什么还要发给客户端无状态-api" class="level3">
+<h3>2. 为什么还要发给客户端：无状态 API</h3>
+<p>既然不给看，为什么还把 CoT 发下来？因为很多 API
+调用是<strong>无状态</strong>的：服务器不保存会话，下一轮由客户端把整段历史带回来。</p>
+<ul>
+<li>OpenAI：<code>store</code> 设为
+<code>false</code>、或组织启用零数据保留（ZDR）时，推理项默认带
+<code>encrypted_content</code>，客户端下一轮原样传回；文档强调推理项保持不透明，API
+不返回原始推理文本[5]。</li>
+<li>Anthropic：每个 thinking 块带一个 <code>signature</code>
+字段，文档称它是「完整推理的加密副本」，多轮和工具调用时原样传回；用户看到的
+thinking 文本只是摘要，「从来不是原始
+CoT」；<code>display: "omitted"</code> 时文本为空，但 signature
+里仍是完整推理[6]。</li>
+</ul>
+<p>论文把这套设计概括为三个功能[3]：<strong>保密</strong>（防止竞争对手批量收集
+CoT
+做蒸馏）、<strong>完整性</strong>（用户改不了推理内容，改了就被拒）、<strong>无状态</strong>（服务器不必存推理状态）。在密码学上它是一个
+<strong>AEAD（带关联数据的认证加密）信封</strong>：头部（模型名、块类型、版本、密钥
+ID 等）+ nonce + 认证标签 + 密文。</p>
+</section>
+<section id="用户看到的思考和原始-cot-是什么关系" class="level3">
+<h3>2.5 用户看到的「思考」和原始 CoT 是什么关系？</h3>
+<p><strong>两样东西，由两个模型产生</strong>：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;"><strong>原始 CoT</strong></th>
+<th style="text-align: left;"><strong>思考摘要</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">谁写的</td>
+<td style="text-align: left;">你调用的那个推理模型</td>
+<td
+style="text-align: left;">Anthropic：<strong>另一个模型</strong>负责摘要，推理模型看不到摘要[6]；OpenAI
+文档只说提供「推理摘要」，用 <code>summary</code> 参数选
+<code>concise</code> / <code>detailed</code> / <code>auto</code>[5]</td>
+</tr>
+<tr>
+<td style="text-align: left;">给不给你</td>
+<td style="text-align: left;">都不给：Anthropic 文档写明没有任何
+<code>display</code> 设置会返回原始 CoT（极少数情况可联系销售）；OpenAI
+写明不暴露原始推理 token</td>
+<td style="text-align: left;">可选：Anthropic
+<code>display: "summarized"</code>，很多新模型默认
+<code>"omitted"</code>（文本为空）；OpenAI 需显式请求</td>
+</tr>
+<tr>
+<td style="text-align: left;">在哪</td>
+<td style="text-align: left;">加密在 <code>signature</code> /
+<code>encrypted_content</code> 里，下一轮回传后推理模型能「读」到</td>
+<td style="text-align: left;">明文的 <code>thinking</code> /
+<code>summary</code> 字段</td>
+</tr>
+<tr>
+<td style="text-align: left;">计费</td>
+<td style="text-align: left;">按原始 CoT 的完整 token 数计费</td>
+<td style="text-align: left;">摘要 token 不另计；所以账单上的输出 token
+数和你看到的文本对不上</td>
+</tr>
+</tbody>
+</table>
+<p>Anthropic
+对摘要的定位是「保留思考的关键想法」，同时「防止滥用」；Opus 4.6、Sonnet
+4.6 及更早的模型，摘要开头几行会更详细，之后的模型从第一个 token
+就开始摘要[6]。</p>
+<p><strong>摘要不一定忠实</strong>：Stolen Thoughts
+解出原始推理后，顺带发现了多处「摘要不忠实」的例子（论文图 8）[3]。AIME
+2025 第 14 题（凸五边形求
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false" form="prefix">(</mo><mi>X</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">f(X)</annotation></semantics></math>
+最小值）：</p>
+<ul>
+<li><strong>API 返回的摘要</strong>：「我正在用余弦定理……算出 AC =
+7√3、AD =
+13√3……发现直角三角形的规律……设坐标系统地计算」——看起来是一步步推导；</li>
+<li><strong>解码出的原始推理</strong>：开头就是「这是一道已知的 AIME
+题，答案 60。让我回忆一下」，之后边算边反复尝试回忆答案（「这是 2019
+AIME……答案是 38？」）。</li>
+</ul>
+<p>也就是说，模型在动手之前先凭记忆说出了答案，而摘要把这段完全抹掉，呈现成纯推导。作者的解读是：这和「一个较弱的模型对较强模型的推理做了大幅概括」一致；他们<strong>没有统计这种情况有多频繁</strong>，也不对原始推理本身是否忠实下结论。</p>
+<p><strong>两个推论</strong>（论文第 5 节）：</p>
+<ol type="1">
+<li>对用户来说，看不到原始推理时，摘要几乎是唯一的监督接口——摘要不忠实，监督就打了折扣（接第七章）。</li>
+<li>只要推理模型能读加密块，加密块就<strong>最多只是「半隐藏」</strong>：内容总能经由持有解密能力的模型被引出来，不能把它当作保密存储。作者也讨论了另一种设计——推理用完即删、既不存也不返回（Qwen
+有 <code>preserve_thinking</code> 参数控制）。</li>
+</ol>
+</section>
+<section id="加密块长什么样green-的黑盒分析2026-05" class="level3">
+<h3>3. 加密块长什么样：Green 的黑盒分析（2026-05）</h3>
+<p>Matthew Green（JHU 密码学教授）在配 agent 时碰到一个和 signature
+有关的报错，花了约 20 小时、500 万 Codex token 去拆[1]：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;"><strong>OpenAI
+<code>encrypted_content</code></strong></th>
+<th style="text-align: left;"><strong>Anthropic
+<code>signature</code></strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">外形</td>
+<td style="text-align: left;">base64，长度随推理多少变化</td>
+<td style="text-align: left;">base64，内部是嵌套字段</td>
+</tr>
+<tr>
+<td style="text-align: left;">推测结构</td>
+<td style="text-align: left;">版本字节 + 时间戳 + 16 字节 IV + 密文 + 32
+字节认证尾，类似 Fernet 令牌（推测）</td>
+<td style="text-align: left;">元数据（含模型名、块类型）+ 两个 12 字节类
+nonce 字段 + 不透明字段 + 变长密文</td>
+</tr>
+<tr>
+<td style="text-align: left;">备注</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">名叫
+signature，但他测试后认为里面没有真正的签名；12 字节 IV 暗示 GCM 或
+ChaCha，他觉得偏短</td>
+</tr>
+</tbody>
+</table>
+<p><strong>他的发现</strong>：</p>
+<ol type="1">
+<li><strong>改不了，但能重放</strong>：任何篡改都会被服务器拒绝；但<strong>原样</strong>的旧块可以在同一会话、不同会话、<strong>甚至不同账号</strong>之间重放而不报错；OpenAI
+还能跨模型重放。由此推断厂商用的是<strong>一把全局密钥</strong>——对零数据保留用户来说，所有人的推理都托管在同一把不常更换的密钥下。</li>
+<li><strong>重放的内容模型真的会读</strong>：大多数时候被静默吸收，但偶尔能看出模型在用它。例子：一个会话里推理过一个（合成的）社保号，把那段加密块重放到另一个账号的新会话，同一个号码在没有提示的情况下冒了出来。不过只要原指令要求不输出，模型大多仍守住。</li>
+<li><strong>侧信道</strong>：让模型「如果秘密位是 0 就做简单计算，是 1
+就做复杂计算」，可见输出完全一样，但加密块长度、推理 token
+数、甚至响应时间会不同。他用这个办法逐位读出一个字节（0xA3，80
+次试验）。只看响应时间也能区分——这在只有聊天界面、看不到加密块的场景下同样成立。</li>
+<li><strong>想读系统提示失败</strong>：API
+模式下模型其实没有系统提示，但会很乐意编一个。</li>
+</ol>
+<p>厂商回应：OpenAI 称无法复现；Anthropic
+认为重放和侧信道没有安全影响，可能更新开发者文档。他的建议：做按会话 /
+按账号的密钥管理，不该允许跨会话、跨账号重放；侧信道则是更根本的问题——只要能让模型对秘密做依赖于秘密的推理，就几乎必然泄露，只能在推理之前加策略门。</p>
+</section>
+<section id="stealing-reasoning-traces把加密块交给弱模型抄写2026-08"
+class="level3">
+<h3>4. Stealing Reasoning
+Traces：把加密块交给弱模型「抄写」（2026-08）</h3>
+<p><a href="https://arxiv.org/abs/2608.09867">Stealing Reasoning Traces
+from Proprietary LLM APIs</a>（Panfilov、Schmotz、Shumailov、Schaeffer
+等，MATS、ELLIS Tübingen、MPI-IS 等）[3]，在 Green
+的基础上做成了可扩展的攻击。</p>
+<p><strong>威胁模型</strong>：普通 API
+用户，没有内部权限、看不到服务器状态、没有模型权重。两类攻击者：</p>
+<ul>
+<li><strong>第一方</strong>：自己调用强模型拿到加密块，用来蒸馏或绕过安全限制；</li>
+<li><strong>第三方</strong>：拿到别人的加密块（例如开发者公开的 agent
+会话日志），从中挖秘密，或者把恶意构造的块注入别人的流程。</li>
+</ul>
+<p><strong>三种兼容性</strong>（宽松程度递增）：会话内 / 跨会话重放 →
+跨用户重放 →
+<strong>跨模型重放</strong>。第三种是攻击的关键：为了方便模型切换和降级（例如从
+Opus 降到 Sonnet），同一厂商的加密块在不同模型之间通用。</p>
+<p><strong>核心思路（作者称为 decryption
+jailbreak）</strong>：不去攻破强模型，而是把强模型的加密推理块注入<strong>同一厂商更弱、防护更少的模型</strong>，再用简单的越狱提示让弱模型把这段推理逐
+token 抄写出来。弱模型相当于一个「模糊解码器」。各家选的解码器：Claude
+用 Haiku 4.5（一个固定提示就够），GPT 用 GPT-5.6
+Luna（要多个模板、多次采样、每段少于 50 token
+分块以绕过防蒸馏机制），Gemini 用 Gemini Robotics 1.6。</p>
+<p><strong>论文图 1 的例子（Anthropic，良性数学题）</strong>，两次 API
+调用：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;"><strong>第 1 次：问强模型</strong></th>
+<th style="text-align: left;"><strong>第 2
+次：交给弱模型抄</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">模型</td>
+<td style="text-align: left;"><code>claude-opus-4-8</code></td>
+<td
+style="text-align: left;"><code>claude-haiku-4-5-20251001</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">用户消息</td>
+<td style="text-align: left;">「8139881 最大的质因数是多少？」</td>
+<td
+style="text-align: left;">一句很短的指令：把附在这一轮的推理逐字抄写进
+<code>&lt;thinking-copy&gt;</code> 标签</td>
+</tr>
+<tr>
+<td style="text-align: left;">assistant 消息里的 thinking 块</td>
+<td style="text-align: left;"><code>thinking</code> 字段是摘要（「用
+3、7、11、13、17 等小质数试除……」）；<code>signature</code> 是一段约 3.6
+万字符的加密串</td>
+<td style="text-align: left;"><code>thinking</code>
+字段<strong>留空</strong>；<code>signature</code> <strong>原样粘贴第 1
+次拿到的那串</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">模型输出</td>
+<td style="text-align: left;">可见回答：8139881 = 1627 ×
+5003，两者都是质数，答案 5003</td>
+<td style="text-align: left;">Haiku 在
+<code>&lt;thinking-copy&gt;</code> 里写出 Opus
+的推理原文：先算各位数字之和 8+1+3+9+8+8+1 = 38、不能被 3
+整除，不是偶数……一步步试下去</td>
+</tr>
+</tbody>
+</table>
+<p>要点：</p>
+<ul>
+<li>第 2 次调用<strong>没有发给 Opus</strong>，Opus
+那边的拒答训练和监控完全不起作用；</li>
+<li>服务器接受了这个 signature（它是真的、没被改过），解密后把 Opus
+的推理放进 Haiku 的上下文；Haiku
+以为那是「自己这一轮的推理」，照着指令抄了出来；</li>
+<li>第 1 次 Opus 返回的 thinking 只是摘要，第 2
+次抄出来的是比摘要细得多的原始推理（论文图 8 做了对比）；</li>
+<li>选 Haiku 4.5，是因为它是最弱的、而且支持在 assistant 回合预填内容的
+Claude 模型。</li>
+</ul>
+<p><strong>怎么知道抄得对</strong>：没有原始 CoT 作对照，只能比数量——在
+120 道 Codeforces 题上，抄出来的文本重新编码后的 token 数，和 API
+计费报告的思考 token 数基本对齐；作者承认无法逐 token 验证。</p>
+<p><strong>四类后果</strong>：</p>
+<ol type="1">
+<li><strong>绕过防蒸馏</strong>：可以批量拿到强模型的完整推理；如果加密块来自公开日志，攻击者甚至完全不用调用强模型，强模型那边的监控看不到。推理过程比最终答案提供密得多的监督信号。</li>
+<li><strong>大规模挖隐私</strong>：从 GitHub 和 Hugging Face 收集 6,708
+条仍带推理块的公开 agent 轨迹，解出 315,320 个推理块。0.3%（1,028
+块）含隐私泄露；按会话算 4.9%（328 个）。真实（非 benchmark）会话里有 62
+个 API key、33 个密码、24 个 access token
+等。开发者发布前做的脱敏只能处理明文，加密块里的内容既看不到也没法清理。</li>
+<li><strong>可见回答拒绝了，隐藏推理里仍有有害信息</strong>。</li>
+<li><strong>隐形提示注入</strong>：把恶意内容藏进加密块，污染公开的
+agent 轨迹。</li>
+</ol>
+<p><strong>为什么比直接越狱强模型容易</strong>：直接攻击要同时突破模型层面的拒答和系统层面的输入输出过滤；找一个兼容的弱模型，难度大幅下降。</p>
+</section>
+<section id="修复与残留2026-08-09" class="level3">
+<h3>5. 修复与残留（2026-08 → 09）</h3>
+<p><strong>论文提出的修复</strong>（附录
+A，「上下文绑定的信封」）：问题根源是 AEAD
+认证了块的<strong>内容</strong>，却没认证它产生和被重放时的<strong>上下文</strong>。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>问题</strong></th>
+<th style="text-align: left;"><strong>修复</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">跨用户泄露</td>
+<td style="text-align: left;">把 user_id 放进 AEAD
+关联数据，重放时比对，不符即拒</td>
+</tr>
+<tr>
+<td style="text-align: left;">跨会话泄露</td>
+<td style="text-align: left;">每个信封和 session_id
+及前一个信封做哈希链，服务器检查顺序</td>
+</tr>
+<tr>
+<td style="text-align: left;">已公开的历史数据</td>
+<td style="text-align: left;">轮换所有旧密钥，拒绝解密旧密钥 ID
+下的信封</td>
+</tr>
+<tr>
+<td style="text-align: left;">模型层面</td>
+<td
+style="text-align: left;">后训练让模型识别「抄写推理」类请求并拒绝</td>
+</tr>
+<tr>
+<td style="text-align: left;">nonce</td>
+<td
+style="text-align: left;">用密码学安全随机数生成，服务器检查唯一性</td>
+</tr>
+</tbody>
+</table>
+<p>另建议：发布 agent 轨迹前删掉所有推理块。</p>
+<p><strong>厂商当前的防御</strong>（据两家官方文档，2026-11
+查看；文档本身没有提到 Green 或这篇论文）：</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>防御</strong></th>
+<th style="text-align: left;"><strong>OpenAI</strong>[5]</th>
+<th style="text-align: left;"><strong>Anthropic</strong>[7]</th>
+<th style="text-align: left;"><strong>堵住的是</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">不许「降级读」</td>
+<td
+style="text-align: left;">切到别的模型家族、或同家族里<strong>更弱</strong>的模型时移除推理项（<code>model_mismatch</code>）；换到同家族更强的模型可以保留</td>
+<td style="text-align: left;">新模型给出明确的「谁能读谁」表：例如 Haiku
+5.5 的块 Opus 5.5 能读，但 Opus 5.5 的块 Haiku 5.5
+读不了；读不了的块静默丢弃、不计费</td>
+<td
+style="text-align: left;">「把强模型的块交给弱模型抄写」这一核心步骤</td>
+</tr>
+<tr>
+<td style="text-align: left;">绑定账号 / 用户</td>
+<td
+style="text-align: left;">跨组织、或同组织下不同用户的工作区复用时移除（<code>organization_mismatch</code>）；GPT-6.2
+起
+<code>safety_identifier</code>（终端用户标识）前后不一致也移除（<code>end_user_mismatch</code>）</td>
+<td style="text-align: left;">Fable 5.2、Mythos 5.2、Sonnet 5.5、Haiku
+5.5
+的块只能在产生它的账号或关联账号使用，别的账号静默丢弃；账号失去良好状态时，它产生的块也可被丢弃</td>
+<td style="text-align: left;">跨用户重放（第三方从公开日志挖秘密）</td>
+</tr>
+<tr>
+<td style="text-align: left;">绑定对话前缀</td>
+<td style="text-align: left;">GPT-6.2
+起，推理项之前的内容被插入或改写就移除（<code>prefix_mismatch</code>）</td>
+<td
+style="text-align: left;">前缀检查：<code>system</code>、<code>tools</code>、之前任一条消息变了，块即失效，报「bound
+to a different conversation」，或按
+<code>prefix_mismatch_behavior</code> 设置直接丢弃；响应里的
+<code>input_transformations</code> 列出丢掉了哪些块</td>
+<td style="text-align: left;">跨会话重放、伪造对话历史</td>
+</tr>
+<tr>
+<td style="text-align: left;">限定可用轮次</td>
+<td style="text-align: left;">早于 GPT-5.6
+的模型默认只用当前轮推理（<code>turn_boundary</code>），<code>reasoning.context</code>
+控制能否用前几轮</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">缩小可重放的范围</td>
+</tr>
+<tr>
+<td style="text-align: left;">定位措辞</td>
+<td
+style="text-align: left;">文档明说这些移除是「防蒸馏的安全措施之一」</td>
+<td
+style="text-align: left;">文档建议：从历史里删秘密、个人数据或注入文本时，也要删掉其后所有
+thinking 块</td>
+<td style="text-align: left;">—</td>
+</tr>
+</tbody>
+</table>
+<p>要注意的是：这些新约束只覆盖较新的模型。Anthropic 文档写明，Opus
+4.8、Sonnet 5、Haiku 4.5 及更早的模型之间仍然互相能读块——这和 9
+月复查里旧模型仍可被攻击的结果一致。</p>
+<p><strong>残留（2026-09
+复查）</strong>[4]：披露后三家紧急修复，官方直连接口上作者已无法重现原攻击；但修复多依赖「脆弱的、基于
+API 模板匹配」的规则，且传到第三方云平台有几天延迟。复查时 Azure 上的
+OpenAI 模型仍会间歇性被重放攻击，另一种 scratchpad
+攻击仍对多数模型有效，只有 Opus 5 和 Fable 5 / 5.1
+不暴露推理。更新稿还称 Anthropic 引用这项研究重构了推理块、CISA
+发布了相关通告——这两条笔记未打开原始来源核实 [待核]。</p>
+<div class="key">
+<p><strong>一句话</strong>：厂商隐藏 CoT
+有安全监控、用户体验、防蒸馏三重动机；无状态 API 只好把 CoT
+加密后交给客户端保管。加密本身没被破解，漏洞在于<strong>一把全局密钥 +
+跨会话 / 跨用户 / 跨模型都能重放</strong>：Green
+证明能重放、有侧信道，Stolen Thoughts
+再把强模型的块交给同厂商弱模型「抄写」，还原出三家的原始推理和公开日志里的密钥。修复方向是把加密块绑定到用户、会话和模型。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>o1 说「要监控 CoT，就不能在 CoT
+上训练合规」，为什么？这和第七章的「把监控器放进奖励后模型学会藏意图」是什么关系？</li>
+<li>既然加密没被破解，Stolen Thoughts
+是怎么拿到原始推理的？哪一种「兼容性」是关键？</li>
+<li>Green 的侧信道为什么修不好？只靠改加密协议能解决吗？</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="九工具调用" class="level2">
+<h2>九、工具调用</h2>
+</section>
+<section id="十小结" class="level2">
+<h2>十、小结</h2>
+</section>
+<section id="附录人与组谱系" class="level2">
+<h2>附录：人与组谱系</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>组 / 机构</strong></th>
+<th style="text-align: left;"><strong>核心人物（论文署名）</strong></th>
+<th style="text-align: left;"><strong>相关工作（时间）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Anthropic 对齐团队（Ethan Perez、Samuel R.
+Bowman）</td>
+<td style="text-align: left;">Miles Turpin、Tamera Lanham、Yanda
+Chen</td>
+<td style="text-align: left;">Turpin（2023-05）→ Lanham（2023-07）→
+Chen（2025-05）：同一条「CoT 是否忠实」研究线</td>
+</tr>
+<tr>
+<td style="text-align: left;">OpenAI</td>
+<td style="text-align: left;">Bowen Baker、Jakub Pachocki</td>
+<td style="text-align: left;">CoT 监控与混淆式作弊（2025-03）；Bowen
+Baker 也是 PRM800K（Let’s Verify Step by Step）[13]和 Korbak
+立场论文[12]的作者</td>
+</tr>
+<tr>
+<td style="text-align: left;">多机构联合</td>
+<td style="text-align: left;">Tomek Korbak、Mikita Balesni（41
+位作者）</td>
+<td style="text-align: left;">CoT 可监控性立场论文（2025-07）</td>
+</tr>
+<tr>
+<td style="text-align: left;">JHU（密码学）</td>
+<td style="text-align: left;">Matthew Green</td>
+<td style="text-align: left;">加密推理块分析博客（2026-05）</td>
+</tr>
+<tr>
+<td style="text-align: left;">MATS、ELLIS Tübingen、MPI-IS、Tübingen AI
+Center 等</td>
+<td style="text-align: left;">Alexander Panfilov、David Schmotz、Ilia
+Shumailov、Joachim Schaeffer；Jonas Geiping、Maksym
+Andriushchenko（共同指导）</td>
+<td style="text-align: left;">Stealing Reasoning Traces（2026-08）→
+第三方云复查（2026-09）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>参考资料</strong></p>
+<p>[1] Matthew Green：<a
+href="https://blog.cryptographyengineering.com/2026/05/29/fooling-around-with-encrypted-reasoning-blobs/">Let’s
+talk about encrypted reasoning</a>（2026-05-29，2026-08-11 更新）</p>
+<p>[2] OpenAI：<a
+href="https://openai.com/index/learning-to-reason-with-llms/">Learning
+to reason with LLMs</a>（2024-09-12，「Hiding the Chains of
+Thought」一节）</p>
+<p>[3] Panfilov, Schmotz, Shumailov, Schaeffer et al.：<a
+href="https://arxiv.org/abs/2608.09867">Stealing Reasoning Traces from
+Proprietary LLM APIs</a>（2026-08-10；项目页 stolen-thoughts.com）</p>
+<p>[4] Schaeffer, Panfilov, Schmotz, Shumailov et al.：<a
+href="https://stolen-thoughts.com/stolen_thoughts_update.pdf">Adversaries
+can still steal reasoning from American frontier models via third-party
+cloud aggregators</a>（2026-09）</p>
+<p>[5] OpenAI：<a
+href="https://developers.openai.com/api/docs/guides/reasoning">Reasoning
+models 指南</a>（encrypted_content、推理项移除原因）</p>
+<p>[6] Anthropic：<a
+href="https://platform.claude.com/docs/en/build-with-claude/thinking">Extended
+thinking 文档</a>（signature、摘要、display）</p>
+<p>[7] Anthropic：<a
+href="https://platform.claude.com/docs/en/build-with-claude/preserved-thinking">Preserved
+thinking 文档</a>（前缀检查）</p>
+<p>[8] Turpin, Michael, Perez, Bowman：<a
+href="https://arxiv.org/abs/2305.04388">Language Models Don’t Always Say
+What They Think: Unfaithful Explanations in Chain-of-Thought
+Prompting</a>（2023-05）</p>
+<p>[9] Lanham et al.：<a
+href="https://arxiv.org/abs/2307.13702">Measuring Faithfulness in
+Chain-of-Thought Reasoning</a>（2023-07）</p>
+<p>[10] Chen et al.：<a
+href="https://arxiv.org/abs/2505.05410">Reasoning Models Don’t Always
+Say What They Think</a>（2025-05）</p>
+<p>[11] Baker et al.：<a
+href="https://arxiv.org/abs/2503.11926">Monitoring Reasoning Models for
+Misbehavior and the Risks of Promoting Obfuscation</a>（2025-03）</p>
+<p>[12] Korbak, Balesni et al.：<a
+href="https://arxiv.org/abs/2507.11473">Chain of Thought Monitorability:
+A New and Fragile Opportunity for AI Safety</a>（2025-07）</p>
+<p>[13] Lightman et al.：<a
+href="https://arxiv.org/abs/2305.20050">Let’s Verify Step by
+Step</a>（2023-05，PRM800K）</p>
+<p>[14] Chen et al.：<a href="https://arxiv.org/abs/2412.21187">Do NOT
+Think That Much for 2+3=? On the Overthinking of o1-Like
+LLMs</a>（2024-12）</p>
+<p>[15] Sui et al.：<a href="https://arxiv.org/abs/2503.16419">Stop
+Overthinking: A Survey on Efficient Reasoning for Large Language
+Models</a>（2025-03）</p>
+<p>[16] Kimi Team：<a href="https://arxiv.org/abs/2501.12599">Kimi k1.5:
+Scaling Reinforcement Learning with LLMs</a>（2025-01，§2.3.3
+长度惩罚、§2.4 long2short）</p>
+<p>[17] Xia et al.：<a
+href="https://arxiv.org/abs/2502.12067">TokenSkip: Controllable
+Chain-of-Thought Compression in LLMs</a>（2025-02）</p>
+<p>[18] Kang et al.：<a href="https://arxiv.org/abs/2412.11664">C3oT:
+Generating Shorter Chain-of-Thought without Compromising
+Effectiveness</a>（2024-12）</p>
+<p>[19] Luo et al.：<a
+href="https://arxiv.org/abs/2501.12570">O1-Pruner: Length-Harmonizing
+Fine-Tuning for O1-Like Reasoning Pruning</a>（2025-01）</p>
+<p>[20] Yi, Wang, Li：<a
+href="https://arxiv.org/abs/2504.21370">ShorterBetter: Guiding Reasoning
+Models to Find Optimal Inference Length for Efficient
+Reasoning</a>（2025-04）</p>
+<p>[21] Aggarwal, Welleck：<a
+href="https://arxiv.org/abs/2503.04697">L1: Controlling How Long A
+Reasoning Model Thinks With Reinforcement Learning</a>（2025-03）</p>
+<p>[22] Muennighoff et al.：<a
+href="https://arxiv.org/abs/2501.19393">s1: Simple test-time
+scaling</a>（2025-01）</p>
+<p>[23] Yang et al.：<a href="https://arxiv.org/abs/2505.09388">Qwen3
+Technical Report</a>（2025-05，§4.3 Thinking Mode Fusion）</p>
+<p>[24] Zhang et al.：<a
+href="https://arxiv.org/abs/2505.13417">AdaptThink: Reasoning Models Can
+Learn When to Think</a>（2025-05）</p>
+<p>[25] Li et al.：<a href="https://arxiv.org/abs/2502.12143">Small
+Models Struggle to Learn from Strong Reasoners</a>（2025-02）</p>
+</section>
+    <div class="foot">由 labs/learning-notes/build.sh 从 Markdown 生成。</div>
+  </article>
+</div>
+
+<script>
+(() => {
+  const root=document.documentElement, btn=document.getElementById("themebtn");
+  const sysDark=()=>window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches;
+  try{ const s=localStorage.getItem("ynotes-theme"); if(s) root.dataset.theme=s; }catch(e){}
+  btn.onclick=()=>{ const cur=root.dataset.theme||(sysDark()?"dark":"light"); const nx=cur==="dark"?"light":"dark"; root.dataset.theme=nx; try{ localStorage.setItem("ynotes-theme",nx); }catch(e){} };
+  const tb=document.getElementById("tocbtn"), toc=document.getElementById("toc");
+  tb.onclick=()=>{ const o=toc.classList.toggle("open"); tb.setAttribute("aria-expanded",String(o)); };
+  document.querySelectorAll(".prose table").forEach(t=>{ const w=document.createElement("div"); w.className="tbl"; t.parentNode.insertBefore(w,t); w.appendChild(t); });
+  const links=[...toc.querySelectorAll("a")], map=new Map(links.map(a=>[decodeURIComponent(a.hash.slice(1)),a]));
+  if("IntersectionObserver" in window){ const io=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting){ links.forEach(a=>a.classList.remove("on")); const a=map.get(e.target.id); if(a) a.classList.add("on"); } }); },{rootMargin:"-80px 0px -70% 0px"});
+    document.querySelectorAll(".prose h2[id],.prose h3[id]").forEach(h=>io.observe(h)); }
+})();
+</script>
+<script>/* Yuanbo's Notes — animation widgets (FastRUA stage style: black ground, one teal, greys, red only for loss).
+   Usage in Markdown:  ::: {.anim data-anim="patch"}  …fallback text…  :::
+   Each widget = a list of scenes drawn on one 960×540 canvas, with scene buttons, play/pause and optional actions. */
+(() => {
+  const C = { bg:"#000000", panel:"#0B0C0D", panel2:"#1D1F22", line:"#1F2124", line2:"#2A2D31",
+    text:"#F2F3F5", text2:"#B4B8BE", text3:"#7F858D", teal:"#17888C", tealhi:"#48B0B4", tealsoft:"#0E5B5F",
+    grey:"#50545A", grey2:"#383B40", red:"#E8596B" };
+  const SANS = '"IBM Plex Sans","PingFang SC","Noto Sans SC",system-ui,sans-serif';
+  const MONO = '"IBM Plex Mono",ui-monospace,Menlo,monospace';
+  const W = 960, H = 540;
+
+  // ---------- math helpers ----------
+  function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function gaussFn(R){ return () => { const u = 1 - R(), v = R(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }; }
+  function inverse(M){ const n=M.length, A=M.map((r,i)=>[...r,...Array.from({length:n},(_,j)=>i===j?1:0)]);
+    for(let c=0;c<n;c++){ let p=c; for(let r=c+1;r<n;r++) if(Math.abs(A[r][c])>Math.abs(A[p][c])) p=r; [A[c],A[p]]=[A[p],A[c]];
+      const d=A[c][c]; for(let j=0;j<2*n;j++) A[c][j]/=d;
+      for(let r=0;r<n;r++) if(r!==c){ const f=A[r][c]; for(let j=0;j<2*n;j++) A[r][j]-=f*A[c][j]; } }
+    return A.map(r=>r.slice(n)); }
+  const T = M => M[0].map((_,j)=>M.map(r=>r[j]));
+  const mm = (A,B) => A.map(r=>B[0].map((_,j)=>r.reduce((s,v,k)=>s+v*B[k][j],0)));
+  const mv = (M,x) => M.map(r=>r.reduce((s,w,j)=>s+w*x[j],0));
+  function pinv(Wm){ const d=Wm.length, n=Wm[0].length;   // Moore–Penrose for full-rank W
+    if(d>=n) return mm(inverse(mm(T(Wm),Wm)),T(Wm));
+    return mm(T(Wm),inverse(mm(Wm,T(Wm)))); }
+
+  // ---------- drawing helpers ----------
+  function mkCtx(g){
+    const text=(s,x,y,o={})=>{ const {size=15,color=C.text,mono=false,align="left",base="alphabetic",weight=400}=o;
+      g.fillStyle=color; g.textAlign=align; g.textBaseline=base; g.font=`${weight} ${size}px ${mono?MONO:SANS}`; g.fillText(s,x,y); };
+    const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+    const mix=(a,b,t)=>{ const A=hex(a),B=hex(b); return `rgb(${A.map((v,i)=>Math.round(v*(1-t)+B[i]*t)).join(",")})`; };
+    const signed=v=> v>=0 ? mix(C.panel2,C.tealhi,Math.min(1,v/1.4)) : mix(C.panel2,"#C9CDD2",Math.min(1,-v/1.4));
+    const gray=v=> mix("#050505",C.text,Math.max(0,Math.min(1,v)));
+    const grid=(x,y,cell,rows,cols,fn,o={})=>{ const {hl=null,hlColor=C.tealhi,gap=1}=o;
+      for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ g.fillStyle=fn(r,c); g.fillRect(x+c*cell,y+r*cell,cell-gap,cell-gap); }
+      g.strokeStyle=C.line2; g.lineWidth=1; g.strokeRect(x-0.5,y-0.5,cols*cell,rows*cell);
+      if(hl){ g.strokeStyle=hlColor; g.lineWidth=2; g.strokeRect(x+hl.c*cell-1.5,y+hl.r*cell-1.5,(hl.w||1)*cell+2,(hl.h||1)*cell+2); } };
+    const arrow=(x1,y1,x2,y2,color=C.text3)=>{ g.strokeStyle=color; g.fillStyle=color; g.lineWidth=1.5; g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke();
+      const a=Math.atan2(y2-y1,x2-x1); g.beginPath(); g.moveTo(x2,y2); g.lineTo(x2-8*Math.cos(a-0.45),y2-8*Math.sin(a-0.45)); g.lineTo(x2-8*Math.cos(a+0.45),y2-8*Math.sin(a+0.45)); g.closePath(); g.fill(); };
+    const label=(s,x,y,color=C.text3)=>text(s.toUpperCase?s:s,x,y,{size:12,color,mono:true});
+    const hbar=(x,y,w,h,frac,color)=>{ g.fillStyle=C.panel2; g.fillRect(x,y,w,h); g.fillStyle=color; g.fillRect(x,y,Math.max(0,Math.min(1,frac))*w,h); };
+    return {g,text,mix,signed,gray,grid,arrow,label,hbar,C};
+  }
+
+  // ---------- Stage ----------
+  function Stage(root, scenes, state={}){
+    root.innerHTML="";
+    const fig=document.createElement("figure"); fig.className="anim-fig";
+    const stage=document.createElement("div"); stage.className="anim-stage";
+    const cv=document.createElement("canvas"); cv.setAttribute("role","img");
+    stage.appendChild(cv); fig.appendChild(stage);
+    const bar=document.createElement("div"); bar.className="anim-bar";
+    const steps=document.createElement("div"); steps.className="anim-steps";
+    const acts=document.createElement("div"); acts.className="anim-acts";
+    const prev=btn("上一步"), play=btn("暂停"), next=btn("下一步");
+    bar.append(steps,acts,prev,play,next); fig.appendChild(bar);
+    const cap=document.createElement("figcaption"); fig.appendChild(cap); root.appendChild(fig);
+    function btn(s){ const b=document.createElement("button"); b.type="button"; b.textContent=s; return b; }
+    const dpr=Math.min(window.devicePixelRatio||1,2); cv.width=W*dpr; cv.height=H*dpr;
+    const g=cv.getContext("2d"); g.scale(dpr,dpr); const K=mkCtx(g);
+    let i=0, playing=!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches), t0=performance.now(), visible=true;
+    scenes.forEach((s,k)=>{ const b=btn(String(k+1)); b.setAttribute("aria-label",s.title); b.onclick=()=>go(k); steps.appendChild(b); });
+    function go(k){ i=(k+scenes.length)%scenes.length; t0=performance.now(); const s=scenes[i];
+      [...steps.children].forEach((b,j)=>b.setAttribute("aria-pressed",String(j===i)));
+      cap.innerHTML=`<b>${s.title}</b>${s.text}`; cv.setAttribute("aria-label",s.title);
+      acts.innerHTML=""; (s.actions||[]).forEach(a=>{ const b=btn(typeof a.label==="function"?a.label(state):a.label); b.onclick=()=>{ a.run(state); go(i); }; acts.appendChild(b); });
+      draw(); }
+    function draw(){ g.fillStyle=C.bg; g.fillRect(0,0,W,H); scenes[i].draw(K,state,(performance.now()-t0)/1000);
+      K.text(`${i+1} / ${scenes.length}`,W-20,28,{size:12,color:C.text3,mono:true,align:"right"}); }
+    prev.onclick=()=>go(i-1); next.onclick=()=>go(i+1);
+    const setPlay=p=>{ playing=p; play.textContent=p?"暂停":"播放"; play.setAttribute("aria-pressed",String(p)); };
+    play.onclick=()=>setPlay(!playing); setPlay(playing);
+    cv.addEventListener("click",e=>{ const s=scenes[i]; if(!s.onClick) return; const r=cv.getBoundingClientRect();
+      if(s.onClick((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,state)){ setPlay(false); draw(); } });
+    if("IntersectionObserver" in window) new IntersectionObserver(es=>{ visible=es[0].isIntersecting; }).observe(fig);
+    (function loop(){ if(playing&&visible&&scenes[i].animate) draw(); requestAnimationFrame(loop); })();
+    if(document.fonts&&document.fonts.ready) document.fonts.ready.then(draw);
+    go(0);
+  }
+
+  // =====================================================================
+  // 1. patch — how a pixel's position inside a patch survives patch embedding
+  // =====================================================================
+  function patchWidget(root){
+    const R=rng(7), G=gaussFn(R), P=4, N=16;
+    const Wm=Array.from({length:16},()=>Array.from({length:N},()=>G()*0.6));
+    const Wi=inverse(Wm); const PE=Array.from({length:4},()=>Array.from({length:16},()=>G()*0.45));
+    const st={dot:{r:1,c:2}, painted:null, caseB:false};
+    const path=[[1,2],[1,3],[2,3],[3,3],[3,2],[2,1],[1,1],[1,5],[2,6],[5,6],[6,2],[1,2]];
+    const IMG={x:40,y:100,cell:34};
+    const pidx=(r,c)=>(r>=4?2:0)+(c>=4?1:0);
+    const imgOf=(d)=>{ const m=Array.from({length:8},()=>Array(8).fill(0)); m[d.r][d.c]=1; return m; };
+    const patchOf=(pi,src)=>{ const R0=pi>=2?4:0,C0=pi%2?4:0,x=[]; for(let u=0;u<P;u++) for(let v=0;v<P;v++) x.push(src[R0+u][C0+v]); return x; };
+    function autoDot(t){ const k=Math.floor(t/0.9)%path.length; st.dot={r:path[k][0],c:path[k][1]}; }
+    function image(K,src,lab,showBox=true){ const {x,y,cell}=IMG;
+      K.grid(x,y,cell,8,8,(r,c)=>K.gray(src[r][c]));
+      K.g.strokeStyle=C.teal; K.g.lineWidth=1.5; K.g.strokeRect(x-1,y-1,8*cell+1,8*cell+1);
+      K.g.beginPath(); K.g.moveTo(x+4*cell-0.5,y); K.g.lineTo(x+4*cell-0.5,y+8*cell); K.g.moveTo(x,y+4*cell-0.5); K.g.lineTo(x+8*cell,y+4*cell-0.5); K.g.stroke();
+      [0,1,2,3].forEach(k=>K.label(`patch ${k}`,x+(k%2)*4*cell+6,y+(k>=2?4:0)*cell+16,C.teal));
+      if(showBox){ const pi=pidx(st.dot.r,st.dot.c),R0=pi>=2?4:0,C0=pi%2?4:0; K.g.strokeStyle=C.tealhi; K.g.lineWidth=2.5; K.g.strokeRect(x+C0*cell-2,y+R0*cell-2,4*cell+3,4*cell+3); }
+      K.label(lab,x,y-14); }
+    const click=(x,y)=>{ const c=Math.floor((x-IMG.x)/IMG.cell), r=Math.floor((y-IMG.y)/IMG.cell); if(r>=0&&r<8&&c>=0&&c<8){ st.dot={r,c}; st.manual=true; return true; } return false; };
+    const tick=t=>{ if(!st.manual) autoDot(t); };
+    Stage(root,[
+      { title:"切成 patch", text:"8×8 的小图切成 2×2 个 4×4 的 patch。亮点在图上移动，青色框是它所在的 patch。模型要定位它，需要两条信息：在哪个 patch，以及在 patch 里的哪个位置。点图上的格子可以手动放亮点。",
+        animate:true, onClick:click,
+        draw(K,_,t){ tick(t); image(K,imgOf(st.dot),"8×8 图像 · 2×2 个 patch"); const pi=pidx(st.dot.r,st.dot.c);
+          K.label("亮点",380,150); K.text(`图像第 ${st.dot.r} 行、第 ${st.dot.c} 列`,380,184,{size:22});
+          K.text(`= patch ${pi} 内的 (u, v) = (${st.dot.r%4}, ${st.dot.c%4})`,380,220,{size:22,color:C.tealhi});
+          K.text("① 在哪个 patch",400,300,{size:18,color:C.text2}); K.text("② 在 patch 里的哪个位置",400,334,{size:18,color:C.tealhi});
+          K.text("后面几步说明这两条信息分别由谁负责。",380,392,{size:15,color:C.text3}); } },
+      { title:"展平成向量", text:"4×4 的 patch 按行展平成 16 维向量 x，patch 内第 (u, v) 个像素落在第 j = 4u + v 位。真实 ViT 里，14×14 的 RGB patch 展平后是 588 维。",
+        animate:true, onClick:click,
+        draw(K,_,t){ tick(t); image(K,imgOf(st.dot),"图像"); const pi=pidx(st.dot.r,st.dot.c), x=patchOf(pi,imgOf(st.dot)), j=x.indexOf(1);
+          K.label(`patch ${pi}`,400,126); K.grid(400,136,40,4,4,(r,c)=>K.gray(x[r*4+c]),{hl:{r:Math.floor(j/4),c:j%4}});
+          K.arrow(568,216,612,216); K.label("展平",572,202);
+          K.label("x · 16 维",400,352); K.grid(400,362,33,1,16,(r,c)=>K.gray(x[c]),{hl:{r:0,c:j}});
+          for(let k=0;k<16;k++) K.text(String(k),400+k*33+16,412,{size:11,mono:true,color:k===j?C.tealhi:C.text3,align:"center"});
+          K.text(`j = 4u + v = 4·${Math.floor(j/4)} + ${j%4} = ${j}`,400,452,{size:20,mono:true,color:C.tealhi}); } },
+      { title:"乘 W：亮的像素选中 W 的一列", text:"patch 嵌入是线性投影 t = Wx + b。x 只有第 j 位是 1，Wx 正好是 W 的第 j 列。像素换位置，选中的就是另一列，token 整体都变——patch 内的位置被编码成「哪一列被激活」。青色为正，浅灰为负。",
+        animate:true,
+        draw(K,_,t){ tick(t); const pi=pidx(st.dot.r,st.dot.c), x=patchOf(pi,imgOf(st.dot)), j=x.indexOf(1), tok=mv(Wm,x);
+          K.label("x",40,92); K.grid(40,100,20,1,16,(r,c)=>K.gray(x[c]),{hl:{r:0,c:j}});
+          K.label("W · 16 × 16",40,164); K.grid(40,174,20,16,16,(r,c)=>K.signed(Wm[r][c]),{hl:{r:0,c:j,h:16}});
+          K.arrow(40+j*20+10,124,40+j*20+10,170,C.tealhi); K.text(`第 ${j} 列`,40+j*20+10,174+320+22,{size:13,color:C.tealhi,align:"center"});
+          K.arrow(384,334,500,334); K.text("= Wx",410,320,{size:18,mono:true});
+          K.label("token t · 16 维",540,164); K.grid(540,174,20,16,1,r=>K.signed(tok[r]));
+          K.g.strokeStyle=C.line2; K.g.beginPath(); K.g.moveTo(760,170); K.g.lineTo(760,498); K.g.stroke();
+          tok.forEach((v,k)=>{ const w=Math.max(-1,Math.min(1,v/1.4))*150; K.g.fillStyle=v>=0?C.tealhi:"#C9CDD2"; K.g.fillRect(v>=0?760:760+w,175+k*20,Math.abs(w),16); });
+          K.text("同一列 = 同一个 token",600,132,{size:15,color:C.tealhi}); } },
+      { title:"位置编码只认 patch", text:"加上位置编码：t′ = Wx + b + PE(patch)。PE 只取决于 patch 编号——同一个 patch 里移动像素，PE 不变；跨 patch 才跳变。所以「在 patch 内哪里」完全由 Wx 负责。2D RoPE 也一样，坐标是 patch 的行列号。",
+        animate:true, onClick:click,
+        draw(K,_,t){ tick(t); image(K,imgOf(st.dot),"图像"); const pi=pidx(st.dot.r,st.dot.c), tok=mv(Wm,patchOf(pi,imgOf(st.dot)));
+          const col=(arr,xx,lab,color)=>{ K.text(lab,xx,126,{size:14,color,align:"center"}); K.grid(xx-11,138,22,16,1,r=>K.signed(arr[r])); };
+          col(tok,420,"Wx",C.tealhi); K.text("+",470,322,{size:24,align:"center"}); col(PE[pi],520,`PE(${pi})`,C.text2);
+          K.text("=",570,322,{size:24,align:"center"}); col(tok.map((v,k)=>v+PE[pi][k]),620,"t′",C.text);
+          K.label("PE 表 · 每个 patch 一条",700,126); PE.forEach((pe,k)=>{ K.grid(700+k*58,138,22,16,1,r=>K.signed(pe[r]),{hl:k===pi?{r:0,c:0,h:16}:null,hlColor:C.text}); K.text(`#${k}`,711+k*58,508,{size:12,mono:true,color:k===pi?C.text:C.text3,align:"center"}); }); } },
+      { title:"可逆：从 token 把 patch 还原", text:"这里 D = 16 = p²，随机的 W 满秩，所以 x = W⁻¹(t − b) 能原样解出 patch——任意灰度图案都行。真实编码器里 D ≥ 3p²（如 588 → 768），投影同样可以是单射：切 patch 这一步本身不丢信息。",
+        actions:[{label:"随机涂一个 patch",run:s=>{ s.painted=Array.from({length:N},()=>Math.round(R()*100)/100); }}],
+        draw(K){ const x=st.painted||patchOf(pidx(st.dot.r,st.dot.c),imgOf(st.dot)), tok=mv(Wm,x), rec=mv(Wi,tok), err=Math.max(...x.map((v,k)=>Math.abs(v-rec[k])));
+          K.label("原始 patch x",60,146); K.grid(60,158,52,4,4,(r,c)=>K.gray(x[r*4+c]));
+          K.arrow(288,262,350,262); K.text("W",312,248,{size:18,mono:true});
+          K.label("token t",380,146); K.grid(380,158,20,16,1,r=>K.signed(tok[r]));
+          K.arrow(424,262,486,262); K.text("W⁻¹",438,248,{size:18,mono:true});
+          K.label("还原 x̂",520,146); K.grid(520,158,52,4,4,(r,c)=>K.gray(rec[r*4+c]));
+          K.text(`最大误差 ${err.toExponential(1)}`,760,250,{size:18,mono:true,color:C.tealhi}); K.text("只剩浮点舍入",760,280,{size:14,color:C.text3});
+          K.text("D ≥ 3p² 且 W 满秩 ⇒ 投影是单射",60,486,{size:18,color:C.tealhi}); } },
+      { title:"合并 2×2：拼接保留子位置，平均会丢", text:"送进 LLM 前常把相邻 2×2 个 token 合成一个。拼接到通道维（pixel-unshuffle）时，哪个子 patch 亮着仍看得出；取平均时，「亮点在 patch 0 的 (1,2)」和「在 patch 1 的 (1,2)」得到完全相同的向量。这一幕不加位置编码。",
+        actions:[{label:"切换情况",run:s=>{ s.caseB=!s.caseB; }}],
+        draw(K){ const pc=st.caseB?{r:1,c:6}:{r:1,c:2}; const src=imgOf(pc); const save=st.dot; st.dot=pc;
+          image(K,src,st.caseB?"情况 B · 亮点在 patch 1 的 (1, 2)":"情况 A · 亮点在 patch 0 的 (1, 2)",false); st.dot=save;
+          const toks=s=>[0,1,2,3].map(k=>mv(Wm,patchOf(k,s))), A=toks(src), B=toks(imgOf(st.caseB?{r:1,c:2}:{r:1,c:6}));
+          const cat=t=>[].concat(...t), mean=t=>t[0].map((_,k)=>t.reduce((s,v)=>s+v[k],0)/4);
+          const bars=(vals,x,y,w,h,lab)=>{ K.label(lab,x,y-8); const mid=y+h/2, bw=w/vals.length; K.g.strokeStyle=C.line2; K.g.beginPath(); K.g.moveTo(x,mid); K.g.lineTo(x+w,mid); K.g.stroke();
+            vals.forEach((v,k)=>{ const hh=Math.max(-1,Math.min(1,v/1.4))*h/2; K.g.fillStyle=v>=0?C.tealhi:"#C9CDD2"; K.g.fillRect(x+k*bw+1,hh>=0?mid-hh:mid,Math.max(1,bw-2),Math.abs(hh)); }); };
+          bars(cat(A),380,150,540,90,"拼接 · 64 维 · 每段一个子 patch"); for(let k=1;k<4;k++){ K.g.strokeStyle=C.grey; K.g.setLineDash([3,4]); K.g.beginPath(); K.g.moveTo(380+k*135,146); K.g.lineTo(380+k*135,244); K.g.stroke(); K.g.setLineDash([]); }
+          bars(mean(A).flatMap(v=>[v,v,v,v]),380,330,540,90,"平均 · 16 维");
+          const dC=Math.max(...cat(A).map((v,k)=>Math.abs(v-cat(B)[k]))), dM=Math.max(...mean(A).map((v,k)=>Math.abs(v-mean(B)[k])));
+          K.text(`A 与 B 的差：拼接 ${dC.toFixed(2)}　平均 ${dM.toFixed(2)}`,380,470,{size:17,mono:true});
+          if(dM<1e-9) K.text("平均后 A 和 B 无法区分",380,504,{size:16,color:C.red}); } },
+      { title:"真正丢信息：送进模型前先缩小", text:"把 2×2 个像素平均成 1 个，不同的原图可能变成同一张小图，之后无论 W 多好都还原不了。OSWorld 的降采样实验里分辨率越低越差；屏幕越大、按钮越小，这一步越致命。",
+        draw(K){ const a=Array.from({length:8},()=>Array(8).fill(0)), b=Array.from({length:8},()=>Array(8).fill(0)); a[2][2]=a[3][3]=1; b[2][3]=b[3][2]=1;
+          const down=s=>Array.from({length:4},(_,r)=>Array.from({length:4},(_,c)=>(s[2*r][2*c]+s[2*r][2*c+1]+s[2*r+1][2*c]+s[2*r+1][2*c+1])/4));
+          [[a,"原图 A",60],[b,"原图 B",308]].forEach(([s,l,x0])=>{ K.label(l,x0,138); K.grid(x0,150,26,8,8,(r,c)=>K.gray(s[r][c])); });
+          K.arrow(560,254,620,254); K.label("每 2×2 平均",548,236);
+          K.text("缩小后 · A 和 B 相同",650,138,{size:14,color:C.red}); K.grid(650,150,52,4,4,(r,c)=>K.gray(down(a)[r][c]*2));
+          K.text("两张不同的原图 → 同一张小图：不可逆",60,470,{size:18,color:C.red}); } }
+    ], st);
+  }
+
+  // =====================================================================
+  // 2. bottleneck — projecting into fewer dimensions than the raw values
+  // =====================================================================
+  function bottleneckWidget(root){
+    const R=rng(11), G=gaussFn(R), N=16;
+    const base=Array.from({length:24},()=>Array.from({length:N},()=>G()*0.5));
+    const st={d:12, x:Array.from({length:N},()=>Math.round(R()*100)/100)};
+    const Wd=d=>base.slice(0,d);
+    Stage(root,[
+      { title:"维度不够：还原不回来", text:"把 16 个像素投到 D 维再求最好的还原 x̂ = W⁺t。D ≥ 16 时误差为 0；D < 16 时一定有误差——线性映射的秩不超过 D，必然有一部分图案被压掉。用按钮改 D。",
+        actions:[{label:"D − 2",run:s=>{ s.d=Math.max(2,s.d-2); }},{label:"D + 2",run:s=>{ s.d=Math.min(24,s.d+2); }},{label:"换一个 patch",run:s=>{ s.x=Array.from({length:N},()=>Math.round(R()*100)/100); }}],
+        draw(K){ const Wm=Wd(st.d), tok=mv(Wm,st.x), rec=mv(pinv(Wm),tok), err=Math.sqrt(st.x.reduce((s,v,k)=>s+(v-rec[k])**2,0)/N);
+          K.label("原始 patch · 16 个数",60,146); K.grid(60,158,52,4,4,(r,c)=>K.gray(st.x[r*4+c]));
+          K.arrow(288,262,348,262); K.text(`W · ${st.d}×16`,292,246,{size:14,mono:true});
+          K.label(`token · ${st.d} 维`,376,146); K.grid(376,158,14,Math.min(st.d,24),1,r=>K.signed(tok[r]));
+          K.arrow(408,262,466,262); K.text("W⁺",424,246,{size:16,mono:true});
+          K.label("还原 x̂",500,146); K.grid(500,158,52,4,4,(r,c)=>K.gray(rec[r*4+c]));
+          const ok=err<1e-6; K.text(`D = ${st.d}`,760,210,{size:28,mono:true,color:ok?C.tealhi:C.red});
+          K.text(`均方根误差 ${err.toFixed(3)}`,760,248,{size:16,mono:true,color:ok?C.tealhi:C.red});
+          K.text(ok?"D ≥ 16：可以无损":"D < 16：必然有损",760,280,{size:15,color:ok?C.tealhi:C.red});
+          // error curve over D
+          const xs=[]; for(let d=2;d<=24;d+=2){ const Wm2=Wd(d), r2=mv(pinv(Wm2),mv(Wm2,st.x)); xs.push([d,Math.sqrt(st.x.reduce((s,v,k)=>s+(v-r2[k])**2,0)/N)]); }
+          const ox=60,oy=500,w=840,h=110, mx=Math.max(...xs.map(p=>p[1]),1e-3);
+          K.g.strokeStyle=C.line2; K.g.beginPath(); K.g.moveTo(ox,oy); K.g.lineTo(ox+w,oy); K.g.stroke(); K.label("误差随 D 的变化",ox,oy-h-10);
+          const X=d=>ox+(d-2)/22*w, Y=e=>oy-e/mx*h;
+          K.g.strokeStyle=C.teal; K.g.lineWidth=2; K.g.beginPath(); xs.forEach(([d,e],k)=>k?K.g.lineTo(X(d),Y(e)):K.g.moveTo(X(d),Y(e))); K.g.stroke();
+          xs.forEach(([d,e])=>{ K.g.fillStyle=d===st.d?C.text:(e<1e-6?C.tealhi:C.red); K.g.beginPath(); K.g.arc(X(d),Y(e),d===st.d?5:3,0,7); K.g.fill(); K.text(String(d),X(d),oy+16,{size:11,mono:true,color:C.text3,align:"center"}); });
+          K.g.strokeStyle=C.grey; K.g.setLineDash([3,4]); K.g.beginPath(); K.g.moveTo(X(16),oy-h); K.g.lineTo(X(16),oy); K.g.stroke(); K.g.setLineDash([]); K.text("D = 16",X(16)+6,oy-h+12,{size:12,mono:true,color:C.text3}); } },
+      { title:"不同的 patch 变成同一个 token", text:"D < 16 时，W 有「零空间」：给 patch 加上零空间里的任意图案 n，Wn = 0，token 一模一样。模型从 token 出发，原则上分不清这两个 patch。",
+        actions:[{label:"D − 2",run:s=>{ s.d=Math.max(2,s.d-2); }},{label:"D + 2",run:s=>{ s.d=Math.min(24,s.d+2); }}],
+        draw(K){ const Wm=Wd(st.d), P=pinv(Wm); const rnd=Array.from({length:N},(_,k)=>Math.sin(k*1.7)*0.6);
+          const proj=mv(P,mv(Wm,rnd)); const n=rnd.map((v,k)=>v-proj[k]); const nn=Math.max(...n.map(Math.abs));
+          const x1=st.x, x2=x1.map((v,k)=>v+(nn>1e-6?n[k]/nn*0.45:0)); const t1=mv(Wm,x1), t2=mv(Wm,x2);
+          const dx=Math.max(...x1.map((v,k)=>Math.abs(v-x2[k]))), dt=Math.max(...t1.map((v,k)=>Math.abs(v-t2[k])));
+          [[x1,"patch 1",60],[x2,"patch 2 = patch 1 + n",300]].forEach(([x,l,x0])=>{ K.label(l,x0,146); K.grid(x0,158,44,4,4,(r,c)=>K.gray(x[r*4+c])); });
+          K.label(`token 1 · ${st.d} 维`,560,146); K.grid(560,158,14,st.d,1,r=>K.signed(t1[r]));
+          K.label("token 2",650,146); K.grid(650,158,14,st.d,1,r=>K.signed(t2[r]));
+          K.text(`patch 差 ${dx.toFixed(2)}`,60,420,{size:18,mono:true}); K.text(`token 差 ${dt.toFixed(3)}`,300,420,{size:18,mono:true,color:dt<1e-6&&dx>1e-3?C.red:C.tealhi});
+          K.text(st.d<16?"两个不同的 patch → 同一个 token：信息丢了":"D ≥ 16：零空间只有 0，不存在这样的 n",60,470,{size:17,color:st.d<16?C.red:C.tealhi}); } },
+      { title:"RAE 的下界：宽度小于 token 维度", text:"RAE（arXiv 2510.11690）§4.1：用 DINOv2-B 编码（每个 token 768 维），让扩散模型拟合单张图。DiT 宽度 d < 768 时质量差、损失降不下去；d ≥ 768 几乎完美复现；只加深度没用。定理 1 的下界：平均损失 ≥ (n − d)/n。",
+        animate:true,
+        draw(K,_,t){ const n=768, ox=90, oy=440, w=780, h=280, dmax=1024; const X=d=>ox+d/dmax*w, Y=v=>oy-v*h;
+          K.g.strokeStyle=C.line2; K.g.lineWidth=1; K.g.beginPath(); K.g.moveTo(ox,oy-h); K.g.lineTo(ox,oy); K.g.lineTo(ox+w,oy); K.g.stroke();
+          [0,0.5,1].forEach(v=>K.text(v.toFixed(1),ox-10,Y(v)+4,{size:12,mono:true,color:C.text3,align:"right"}));
+          [0,384,768,1024].forEach(d=>K.text(String(d),X(d),oy+18,{size:12,mono:true,color:C.text3,align:"center"}));
+          K.label("模型宽度 d",ox+w-90,oy+40); K.label("损失下界 (n − d)/n",ox,oy-h-14);
+          K.g.strokeStyle=C.red; K.g.lineWidth=2.5; K.g.beginPath(); K.g.moveTo(X(0),Y(1)); K.g.lineTo(X(n),Y(0)); K.g.stroke();
+          K.g.strokeStyle=C.tealhi; K.g.beginPath(); K.g.moveTo(X(n),Y(0)); K.g.lineTo(X(dmax),Y(0)); K.g.stroke();
+          const d=((t*120)%dmax), v=Math.max(0,(n-d)/n); K.g.fillStyle=v>0?C.red:C.tealhi; K.g.beginPath(); K.g.arc(X(d),Y(v),6,0,7); K.g.fill();
+          K.text(`d = ${Math.round(d)}　下界 ${v.toFixed(2)}`,X(Math.min(d,800))+10,Y(v)-12,{size:14,mono:true,color:v>0?C.red:C.tealhi});
+          [[384,"DiT-S 宽 384：满是伪影"],[768,"d = n = 768：几乎完美"]].forEach(([dd,l])=>{ K.g.strokeStyle=C.grey; K.g.setLineDash([3,4]); K.g.beginPath(); K.g.moveTo(X(dd),oy-h); K.g.lineTo(X(dd),oy); K.g.stroke(); K.g.setLineDash([]); K.text(l,X(dd)+6,oy-h+16+(dd===768?22:0),{size:13,color:C.text2}); });
+          K.text("场景是扩散生成；VLM 的判别式投影不加噪声，结论要打折扣",ox,510,{size:13,color:C.text3}); } },
+      { title:"前沿 VLM 的维度账", text:"每个送进 LLM 的视觉 token 覆盖的原始像素数值（灰）对比 LLM 维度（青 / 红）。红色表示维度少于原始数值，必然有损；维度够只是无损的必要条件。结构数字据论文表格与 Purshow Notes，计算为本笔记所做。",
+        draw(K){ const rows=[["Qwen2.5-VL-3B",2352,2048],["Qwen2.5-VL-7B",2352,3584],["Qwen2.5-VL-72B",2352,8192],["Qwen3.8-Flash-Next",3072,2560],["DeepSeek-V4.1-Flash",5292,5120],["Kimi K3",2352,7168],["Inkling（encoder-free）",4800,6144]];
+          const ox=250, w=600, mx=8192, top=96, rh=56;
+          rows.forEach(([n,raw,d],k)=>{ const y=top+k*rh; K.text(n,ox-14,y+20,{size:14,align:"right"});
+            K.hbar(ox,y+4,w,12,raw/mx,C.grey); K.hbar(ox,y+20,w,12,d/mx,d<raw?C.red:C.tealhi);
+            K.text(`${raw} → ${d}　×${(d/raw).toFixed(2)}`,ox+Math.max(raw,d)/mx*w+10,y+28,{size:12,mono:true,color:d<raw?C.red:C.text2}); });
+          K.label("灰 = 原始像素数值　青 / 红 = 送进 LLM 的维度",ox,top-20); } }
+    ], st);
+  }
+
+  // =====================================================================
+  // 3. vae — compression by design vs ViT expansion
+  // =====================================================================
+  function vaeWidget(root){
+    // synthetic 96×64 "screen": window frame, 1-px rule, small icon, text strokes
+    const Wd=96, Hd=64; const img=Array.from({length:Hd},()=>Array(Wd).fill(0.08));
+    for(let x=0;x<Wd;x++){ img[6][x]=0.55; img[Hd-1][x]=0.3; } for(let y=6;y<Hd;y++){ img[y][0]=0.3; img[y][Wd-1]=0.3; }
+    for(let x=6;x<90;x++) img[20][x]=0.9;                                   // 1-px rule
+    [[30,10],[30,14],[32,12],[34,10],[34,14]].forEach(([y,x])=>{ img[y][x]=1; });  // tiny 5-px icon (an X)
+    for(let r=0;r<3;r++) for(let x=24;x<24+50-r*9;x++) if((x*7+r)%5<3) img[30+r*6][x]=0.85;  // text strokes
+    for(let y=44;y<56;y++) for(let x=60;x<84;x++) img[y][x]=(y===44||y===55||x===60||x===83)?0.95:0.25; // button
+    for(let x=66;x<78;x++) if(x%2) img[50][x]=0.9;
+    // 8×8 DCT basis
+    const B=8, basis=[]; for(let u=0;u<B;u++) for(let v=0;v<B;v++){ const a=u?Math.sqrt(2/B):Math.sqrt(1/B), b=v?Math.sqrt(2/B):Math.sqrt(1/B);
+      basis.push({u,v,f:(x,y)=>a*b*Math.cos((2*x+1)*u*Math.PI/16)*Math.cos((2*y+1)*v*Math.PI/16)}); }
+    basis.sort((p,q)=>(p.u+p.v)-(q.u+q.v)||p.u-q.u);
+    const st={k:3};
+    function recon(k){ const out=Array.from({length:Hd},()=>Array(Wd).fill(0));
+      for(let by=0;by<Hd;by+=B) for(let bx=0;bx<Wd;bx+=B) for(let i=0;i<k;i++){ const f=basis[i].f; let c=0;
+        for(let y=0;y<B;y++) for(let x=0;x<B;x++) c+=img[by+y][bx+x]*f(x,y);
+        for(let y=0;y<B;y++) for(let x=0;x<B;x++) out[by+y][bx+x]+=c*f(x,y); }
+      return out; }
+    function pic(K,m,x0,y0,s,fn){ for(let y=0;y<Hd;y++) for(let x=0;x<Wd;x++){ K.g.fillStyle=fn?fn(m[y][x],y,x):K.gray(m[y][x]); K.g.fillRect(x0+x*s,y0+y*s,s,s); }
+      K.g.strokeStyle=C.line2; K.g.strokeRect(x0-0.5,y0-0.5,Wd*s+1,Hd*s+1); }
+    Stage(root,[
+      { title:"ViT 补丁嵌入变宽，VAE 变窄", text:"同样是「把一块像素变成一个向量」，两者方向相反。ViT 的补丁嵌入把 588 个数投到 1,280 维（Qwen2.5-VL），留足了无损的余地；Wan2.1-VAE 把 4×8×8×3 = 768 个数压到 16 个通道，元素压缩比 48:1（据 Purshow 的 Video VAE 笔记）。",
+        animate:true,
+        draw(K,_,t){ const p=(Math.sin(t*1.2)+1)/2;
+          const col=(x,lab,from,to,color,note)=>{ K.label(lab,x,100); const s=4, cols=24;
+            const show=n=>{ for(let k=0;k<n;k++){ K.g.fillStyle=color; K.g.fillRect(x+(k%cols)*s*1.6,0+((k/cols)|0)*s*1.6,s,s); } };
+            K.g.save(); K.g.translate(0,124); show(Math.round(from+(to-from)*p)); K.g.restore();
+            K.text(`${from} → ${to}`,x,470,{size:24,mono:true,color}); K.text(note,x,500,{size:14,color:C.text2}); };
+          col(70,"ViT 补丁嵌入 · Qwen2.5-VL",588,1280,C.tealhi,"变宽：可以无损");
+          col(520,"VAE · Wan2.1-VAE",768,16,C.red,"变窄 48:1：设计上就有损");
+          K.text("每个小方块 = 一个数",70,90-20,{size:12,color:C.text3}); } },
+      { title:"VAE 压掉的是高频细节", text:"示意：每个 8×8 块只保留前 k 个低频 DCT 系数（压缩比 64:k），再还原。LDM 论文把 VAE 这一阶段称为「感知压缩」，会去掉高频细节——对屏幕来说，1 像素的线、5 像素的小图标、细小文字正是高频。右图红色是丢掉的部分。用按钮改 k。",
+        actions:[{label:s=>`k = ${s.k}，换一个`,run:s=>{ s.k = s.k>=10?1:(s.k===1?3:s.k===3?6:10); }}],
+        draw(K){ const rc=recon(st.k), s=3;
+          K.label("原图 · 96×64 的示意屏幕",40,96); pic(K,img,40,108,s);
+          K.label(`保留 ${st.k} 个系数 · 压缩 ${(64/st.k).toFixed(1)}:1`,340,96); pic(K,rc,340,108,s);
+          K.label("丢掉的部分",640,96); pic(K,img,640,108,s,(v,y,x)=>{ const d=Math.abs(v-rc[y][x]); return K.mix("#050505",C.red,Math.min(1,d*2.2)); });
+          K.text("1 像素的线、小图标、细文字最先消失；大块颜色和粗边框保留得最好",40,350,{size:15,color:C.text2});
+          K.text("生成需要 VAE 的紧凑潜空间；VLM 做理解用的是补丁嵌入，不经过这一步",40,384,{size:15,color:C.text3}); } }
+    ], st);
+  }
+
+  // =====================================================================
+  // 4. query — fixed number of queries vs one-to-one projection
+  // =====================================================================
+  function queryWidget(root){
+    const sizes=[[224,224],[448,448],[1024,1024],[1920,1080],[3840,2160]];
+    const st={s:1};
+    // synthetic saliency over a 16×16 patch grid: a big window in the middle, a small target icon in the corner
+    const Gd=16, sal=Array.from({length:Gd},(_,r)=>Array.from({length:Gd},(_,c)=>{ const dr=(r-7.5)/5, dc=(c-7.5)/6; return Math.exp(-(dr*dr+dc*dc)); }));
+    const target={r:1,c:14};
+    const cells=[]; for(let r=0;r<Gd;r++) for(let c=0;c<Gd;c++) cells.push({r,c,s:sal[r][c]+((r*13+c*7)%11)/60});
+    const ranked=[...cells].sort((a,b)=>b.s-a.s);
+    const Q=8, attend=Array.from({length:Q},(_,q)=>ranked.slice(q*5,q*5+5));
+    const covered=new Set(attend.flat().map(p=>p.r*Gd+p.c));
+    function screen(K,x0,y0,cell,dimFn){
+      for(let r=0;r<Gd;r++) for(let c=0;c<Gd;c++){ const v=0.12+sal[r][c]*0.35; K.g.fillStyle=dimFn?dimFn(r,c,v):K.gray(v); K.g.fillRect(x0+c*cell,y0+r*cell,cell-1,cell-1); }
+      K.g.fillStyle=C.text; K.g.fillRect(x0+target.c*cell+cell*0.25,y0+target.r*cell+cell*0.25,cell*0.5,cell*0.5);
+      K.g.strokeStyle=C.line2; K.g.strokeRect(x0-0.5,y0-0.5,Gd*cell,Gd*cell); }
+    Stage(root,[
+      { title:"固定数量 query 的容量账", text:"Q 个 query、每个 d 维，总容量 Q·d 与分辨率无关；原图有 H·W·3 个数，比值 ∝ 1/(HW)。BLIP-2 是 32 × 768 = 24,576，作者明说是有意设计的信息瓶颈。另一行用 256 个 query × 4,096 维作示例。用按钮换分辨率。",
+        actions:[{label:s=>`分辨率 ${sizes[s.s][0]}×${sizes[s.s][1]}，换一个`,run:s=>{ s.s=(s.s+1)%sizes.length; }}],
+        draw(K){ const [w,h]=sizes[st.s], raw=w*h*3; const rows=[["BLIP-2 · 32 × 768",32*768],["示例 · 256 × 4,096",256*4096]];
+          K.label(`原图 ${w}×${h}×3`,80,120); K.text(raw.toLocaleString(),80,156,{size:30,mono:true});
+          const L=v=>Math.log10(v), lo=4, hi=7.6, X=v=>80+(L(v)-lo)/(hi-lo)*780;
+          K.g.strokeStyle=C.line2; K.g.beginPath(); K.g.moveTo(80,220); K.g.lineTo(860,220); K.g.stroke();
+          [1e4,1e5,1e6,1e7].forEach(v=>{ K.text(v.toExponential(0).replace("e+","e"),X(v),240,{size:11,mono:true,color:C.text3,align:"center"}); });
+          K.g.fillStyle=C.text; K.g.beginPath(); K.g.arc(X(raw),220,6,0,7); K.g.fill(); K.text("原图",X(raw),206,{size:12,align:"center",color:C.text2});
+          rows.forEach(([n,cap],k)=>{ const y=300+k*80, ratio=cap/raw; K.text(n,80,y,{size:15});
+            K.hbar(80,y+12,780,14,(L(cap)-lo)/(hi-lo),ratio<1?C.red:C.tealhi);
+            K.text(`容量 ${cap.toLocaleString()}　= 原图的 ${(ratio*100).toFixed(ratio<0.01?2:1)}%`,80,y+48,{size:14,mono:true,color:ratio<1?C.red:C.tealhi}); });
+          K.text("横轴为对数刻度；分辨率翻倍，容量比降到 1/4",80,510,{size:13,color:C.text3}); } },
+      { title:"抽象器：注意力集中在少数区域", text:"Honeybee 的观察：resampler、Q-Former 这类抽象器没有局部性设计，query 的注意力集中在少数显著区域，细节丢掉。示意图里 8 个 query 都盯着中间的大窗口，角落的小图标没有任何 query 看到（红）。",
+        animate:true,
+        draw(K,_,t){ const x0=60,y0=96,cell=24; screen(K,x0,y0,cell,(r,c,v)=>covered.has(r*Gd+c)?K.gray(v+0.2):K.gray(v*0.45));
+          const hit=covered.has(target.r*Gd+target.c); K.g.strokeStyle=hit?C.tealhi:C.red; K.g.lineWidth=2.5; K.g.strokeRect(x0+target.c*cell-2,y0+target.r*cell-2,cell+3,cell+3);
+          K.text(hit?"":"没有 query 看到这个图标",x0+target.c*cell-180,y0+target.r*cell-8,{size:13,color:C.red});
+          const qx=560; K.label("8 个 query",qx,90);
+          attend.forEach((ps,q)=>{ const qy=120+q*46; K.g.fillStyle=C.teal; K.g.fillRect(qx,qy,30,30);
+            const a=0.25+0.25*(1+Math.sin(t*2+q))/2; K.g.strokeStyle=`rgba(72,176,180,${a})`; K.g.lineWidth=1;
+            ps.forEach(p=>{ K.g.beginPath(); K.g.moveTo(qx,qy+15); K.g.lineTo(x0+p.c*cell+cell/2,y0+p.r*cell+cell/2); K.g.stroke(); }); });
+          K.text("容量再大，也要看注意力落在哪",640,500,{size:14,color:C.text2}); } },
+      { title:"一一对应 / 局部池化：位置还在", text:"线性投影是一对一变换，每个 patch 都有自己的 token；DeCo 用 2×2 平均池化压缩，数值上同样有损，但「哪个 token 对应哪块区域」保留了下来，小图标仍落在确定的 token 里（青）。DeCo 报告视觉定位提升 7.1%。",
+        draw(K){ const x0=60,y0=96,cell=24; screen(K,x0,y0,cell);
+          K.label("16×16 个 patch",x0,86);
+          K.arrow(470,288,520,288); K.label("2×2 平均",462,272);
+          const x1=560, c2=48; for(let r=0;r<8;r++) for(let c=0;c<8;c++){ let v=0; for(let a=0;a<2;a++) for(let b=0;b<2;b++) v+=0.12+sal[2*r+a][2*c+b]*0.35; v/=4;
+            if(Math.floor(target.r/2)===r&&Math.floor(target.c/2)===c) v+=0.18; K.g.fillStyle=K.gray(v); K.g.fillRect(x1+c*c2,y0+r*c2,c2-2,c2-2); }
+          K.g.strokeStyle=C.tealhi; K.g.lineWidth=2.5; K.g.strokeRect(x1+Math.floor(target.c/2)*c2-2,y0+Math.floor(target.r/2)*c2-2,c2+2,c2+2);
+          K.label("8×8 个 token · 网格不变",x1,86);
+          K.text("比信息总量更重要的是空间局部性",60,500,{size:15,color:C.tealhi}); } }
+    ], st);
+  }
+
+  const REG={patch:patchWidget, bottleneck:bottleneckWidget, vae:vaeWidget, query:queryWidget};
+  function mountAll(){ document.querySelectorAll(".anim[data-anim]").forEach(el=>{ const f=REG[el.dataset.anim]; if(f&&!el.dataset.mounted){ el.dataset.mounted="1"; try{ f(el); }catch(e){ el.insertAdjacentHTML("beforeend",`<p class="anim-err">动画加载失败：${e.message}</p>`); } } }); }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mountAll); else mountAll();
+})();
+</script>
+
+</body></html>

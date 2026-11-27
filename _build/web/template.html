@@ -1,0 +1,42 @@
+<title>$shorttitle$</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap">
+<style>@@CSS@@</style>
+
+<header class="nav"><div class="in">
+  <span class="brand">Yuanbo's <b>Notes</b></span><span class="sep"></span>
+  <span class="topic">$pagetitle$</span><span class="sp"></span>
+  <button class="themebtn tocbtn" id="tocbtn" type="button" aria-expanded="false">目录</button>
+  <button class="themebtn" id="themebtn" type="button">切换明暗</button>
+</div></header>
+
+<div class="layout">
+  <nav class="toc" id="toc" aria-label="目录"><p>Contents</p>$toc$</nav>
+  <article class="prose">
+    <div class="hero">
+      <div class="eyebrow">Learning note · $updated$</div>
+      <h1>$pagetitle$</h1>
+      <p>网页版优先：动画只在这里有，PDF 是同一份 Markdown 的打印版。数字只取自读过的原文，未核实的标「待核」。</p>
+    </div>
+$body$
+    <div class="foot">由 labs/learning-notes/build.sh 从 Markdown 生成。</div>
+  </article>
+</div>
+
+<script>
+(() => {
+  const root=document.documentElement, btn=document.getElementById("themebtn");
+  const sysDark=()=>window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches;
+  try{ const s=localStorage.getItem("ynotes-theme"); if(s) root.dataset.theme=s; }catch(e){}
+  btn.onclick=()=>{ const cur=root.dataset.theme||(sysDark()?"dark":"light"); const nx=cur==="dark"?"light":"dark"; root.dataset.theme=nx; try{ localStorage.setItem("ynotes-theme",nx); }catch(e){} };
+  const tb=document.getElementById("tocbtn"), toc=document.getElementById("toc");
+  tb.onclick=()=>{ const o=toc.classList.toggle("open"); tb.setAttribute("aria-expanded",String(o)); };
+  document.querySelectorAll(".prose table").forEach(t=>{ const w=document.createElement("div"); w.className="tbl"; t.parentNode.insertBefore(w,t); w.appendChild(t); });
+  const links=[...toc.querySelectorAll("a")], map=new Map(links.map(a=>[decodeURIComponent(a.hash.slice(1)),a]));
+  if("IntersectionObserver" in window){ const io=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting){ links.forEach(a=>a.classList.remove("on")); const a=map.get(e.target.id); if(a) a.classList.add("on"); } }); },{rootMargin:"-80px 0px -70% 0px"});
+    document.querySelectorAll(".prose h2[id],.prose h3[id]").forEach(h=>io.observe(h)); }
+})();
+</script>
+<script>@@JS@@</script>

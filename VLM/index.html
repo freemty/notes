@@ -1,0 +1,2496 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>
+<title>视觉语言模型 笔记</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap">
+<style>/* Yuanbo's Notes — web edition. Follows the FastRUA site language: dark ground by default, ink-on-paper as the
+   bright theme, one teal for what is ours, greys for everything else, red only for loss / errors. No gradients,
+   no glows. Animation stages keep the dark values in both themes. Layout: sticky top bar, a contents rail on wide
+   screens, one 720px reading column. */
+:root {
+  --bg:#000000; --panel:#000000; --panel-2:#1D1F22; --line:#1F2124; --line-2:#2A2D31;
+  --text:#F2F3F5; --text-body:#D9DBDF; --text-2:#B4B8BE; --text-3:#7F858D;
+  --teal:#17888C; --teal-hi:#48B0B4; --teal-ink:#06292B;
+  --red:#E8596B; --red-bg:#2A0A0E;
+  --sans:"IBM Plex Sans","PingFang SC","Noto Sans SC",-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --read:720px;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg:#FFFFFF; --panel:#FFFFFF; --panel-2:#F1F2F4; --line:#ECEEF0; --line-2:#E3E5E8;
+  --text:#0E0F10; --text-body:#2B2D30; --text-2:#4A4E54; --text-3:#6B6F76;
+  --teal:#147F85; --teal-hi:#0F6C72; --teal-ink:#E4F3F1; --red:#C6011F; --red-bg:#FBE8EB; color-scheme:light; } }
+:root[data-theme="light"] {
+  --bg:#FFFFFF; --panel:#FFFFFF; --panel-2:#F1F2F4; --line:#ECEEF0; --line-2:#E3E5E8;
+  --text:#0E0F10; --text-body:#2B2D30; --text-2:#4A4E54; --text-3:#6B6F76;
+  --teal:#147F85; --teal-hi:#0F6C72; --teal-ink:#E4F3F1; --red:#C6011F; --red-bg:#FBE8EB; color-scheme:light; }
+:root[data-theme="dark"] {
+  --bg:#000000; --panel:#000000; --panel-2:#1D1F22; --line:#1F2124; --line-2:#2A2D31;
+  --text:#F2F3F5; --text-body:#D9DBDF; --text-2:#B4B8BE; --text-3:#7F858D;
+  --teal:#17888C; --teal-hi:#48B0B4; --teal-ink:#06292B; --red:#E8596B; --red-bg:#2A0A0E; color-scheme:dark; }
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.7 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--teal-hi);text-decoration:none} a:hover{text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:4px}
+
+/* top bar */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line-2)}
+.nav .in{max-width:1280px;margin:0 auto;height:58px;display:flex;align-items:center;gap:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{font:600 16px/1 var(--sans);letter-spacing:.02em;color:var(--text);white-space:nowrap}
+.brand b{color:var(--teal-hi);font-weight:600}
+.nav .sep{width:1px;height:20px;background:var(--line-2)}
+.nav .topic{color:var(--text-2);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nav .sp{flex:1}
+.themebtn{height:30px;padding:0 10px;border:1px solid var(--line-2);border-radius:8px;background:none;color:var(--text-2);font:400 13px/1 var(--sans);cursor:pointer;white-space:nowrap}
+.themebtn:hover{color:var(--text);border-color:var(--text-3)}
+.tocbtn{display:none}
+
+/* layout */
+.layout{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:260px minmax(0,1fr);gap:48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 96px}
+.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);align-self:start;max-height:calc(100vh - 100px);overflow:auto;font-size:13.5px;line-height:1.5;scrollbar-width:thin}
+.toc p{font:500 11.5px/1 var(--mono);letter-spacing:.06em;color:var(--text-3);margin:0 0 12px;text-transform:uppercase}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc li{margin:0}
+.toc a{display:block;color:var(--text-2);padding:4px 0 4px 12px;border-left:1px solid var(--line-2)}
+.toc a:hover{color:var(--text);text-decoration:none;border-left-color:var(--text-3)}
+.toc a.on{color:var(--text);border-left:2px solid var(--teal);padding-left:11px}
+.toc ul ul a{padding-left:24px;font-size:12.5px;color:var(--text-3)}
+.toc ul ul a.on{padding-left:23px}
+@media (max-width:1000px){ .layout{grid-template-columns:minmax(0,1fr)} .toc{display:none;position:static;max-height:none;border:1px solid var(--line-2);border-radius:10px;padding:14px} .toc.open{display:block} .tocbtn{display:inline-block} }
+
+/* article */
+.prose{max-width:var(--read);font-size:16.5px;line-height:1.8;color:var(--text-body);overflow-wrap:break-word;min-width:0}
+.hero{margin:0 0 40px;padding-bottom:28px;border-bottom:1px solid var(--line-2)}
+.hero .eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;color:var(--teal-hi);text-transform:uppercase}
+.hero h1{font:600 clamp(1.9rem,4.4vw,2.7rem)/1.15 var(--sans);letter-spacing:-.025em;color:var(--text);margin:14px 0 12px;text-wrap:balance}
+.hero p{margin:0;color:var(--text-2);font-size:15px}
+.prose h2{font:600 1.7rem/1.25 var(--sans);letter-spacing:-.02em;color:var(--text);margin:72px 0 18px;text-wrap:balance;padding-top:18px;border-top:1px solid var(--line-2)}
+.prose h3{font:600 1.22rem/1.35 var(--sans);letter-spacing:-.01em;color:var(--text);margin:44px 0 12px}
+.prose h4{font:600 1.04rem/1.45 var(--sans);color:var(--text);margin:30px 0 8px}
+.prose [id]{scroll-margin-top:84px}
+.prose p{margin:0 0 18px}
+.prose strong{color:var(--text);font-weight:600}
+.prose ul,.prose ol{margin:0 0 20px;padding-left:1.3em}
+.prose li{margin:0 0 6px} .prose li::marker{color:var(--teal)}
+.prose code{font:400 .86em var(--mono);background:var(--panel-2);border:1px solid var(--line);padding:1px 6px;border-radius:5px;color:var(--text)}
+.prose pre{margin:0 0 22px;padding:14px 18px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);overflow-x:auto;font:400 13.5px/1.6 var(--mono)}
+.prose pre code{background:none;border:0;padding:0}
+.prose hr{border:0;border-top:1px solid var(--line);margin:48px 0}
+.prose blockquote{margin:0 0 24px;border:1px solid var(--line-2);border-left:3px solid var(--teal);border-radius:10px;padding:14px 18px;color:var(--text)}
+.prose blockquote p:last-child{margin-bottom:0}
+.tbl{overflow-x:auto;margin:22px 0 26px}
+.prose table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+.prose th,.prose td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}
+.prose th{font:500 12.5px/1.4 var(--mono);color:var(--text-3);letter-spacing:.02em}
+.prose math{font-size:1.05em}
+.prose math[display="block"]{display:block;overflow-x:auto;overflow-y:hidden;margin:18px 0 22px;padding:4px 0}
+
+/* callouts from ::: key / mine / check */
+.key,.mine,.check{margin:24px 0;border:1px solid var(--line-2);border-radius:10px;padding:14px 18px 2px;font-size:15.5px}
+.key{border-left:3px solid var(--teal)}
+.key p{color:var(--text)}
+.mine{border-style:dashed}
+.mine::before,.check::before{display:block;font:500 11.5px/1 var(--mono);letter-spacing:.06em;color:var(--text-3);margin:2px 0 10px;text-transform:uppercase}
+.mine::before{content:"我的复述"}
+.check::before{content:"自测"}
+.mine:empty,.mine:not(:has(*)){padding-bottom:14px}
+.mine:empty::after,.mine:not(:has(*))::after{content:"等你用自己的话写下来";color:var(--text-3);font-size:14px}
+
+/* animation stage: keeps dark values in both themes */
+.anim{margin:30px 0 34px}
+.anim-fig{margin:0}
+.anim-stage{background:#000;border:1px solid #2A2D31;border-radius:12px;overflow:hidden}
+.anim-stage canvas{display:block;width:100%;height:auto;cursor:crosshair}
+.anim-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.anim-steps,.anim-acts{display:flex;flex-wrap:wrap;gap:6px}
+.anim-acts{margin-right:auto}
+.anim-bar button{font:500 13px/1 var(--sans);color:var(--text-2);background:none;border:1px solid var(--line-2);border-radius:8px;padding:7px 11px;cursor:pointer}
+.anim-bar button:hover{color:var(--text);border-color:var(--text-3)}
+.anim-bar button[aria-pressed="true"]{color:var(--text);border-color:var(--teal);background:var(--teal-ink)}
+.anim-fig figcaption{margin-top:10px;font-size:14.5px;line-height:1.7;color:var(--text-2)}
+.anim-fig figcaption b{display:block;color:var(--text);font-weight:600;margin-bottom:2px}
+.anim-err{color:var(--red)}
+.anim-wide{margin-left:calc(-1 * min(120px, (100vw - var(--read)) / 2 - 24px));margin-right:calc(-1 * min(120px, (100vw - var(--read)) / 2 - 24px))}
+@media (max-width:1000px){.anim-wide{margin-left:0;margin-right:0}}
+
+.foot{border-top:1px solid var(--line-2);margin-top:72px;padding-top:18px;color:var(--text-3);font-size:13.5px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+
+<header class="nav"><div class="in">
+  <span class="brand">Yuanbo's <b>Notes</b></span><span class="sep"></span>
+  <span class="topic">视觉语言模型：编码器、像素与
+grounding</span><span class="sp"></span>
+  <button class="themebtn tocbtn" id="tocbtn" type="button" aria-expanded="false">目录</button>
+  <button class="themebtn" id="themebtn" type="button">切换明暗</button>
+</div></header>
+
+<div class="layout">
+  <nav class="toc" id="toc" aria-label="目录"><p>Contents</p><ul>
+<li><a href="#想回答的问题" id="toc-想回答的问题">想回答的问题</a></li>
+<li><a href="#一架构范式与开源基模"
+id="toc-一架构范式与开源基模">一、架构范式与开源基模</a>
+<ul>
+<li><a href="#年的开源-vlm-基模" id="toc-年的开源-vlm-基模">1. 2023
+年的开源 VLM 基模</a></li>
+<li><a href="#vlm-架构范式精读路线" id="toc-vlm-架构范式精读路线">2. VLM
+架构范式：精读路线</a></li>
+</ul></li>
+<li><a href="#二视觉编码器" id="toc-二视觉编码器">二、视觉编码器</a>
+<ul>
+<li><a href="#编码器的迭代与谱系" id="toc-编码器的迭代与谱系">1.
+编码器的迭代与谱系</a></li>
+<li><a href="#前沿模型的编码器怎么保住位置"
+id="toc-前沿模型的编码器怎么保住位置">2.
+前沿模型的编码器怎么保住位置</a></li>
+</ul></li>
+<li><a href="#三分辨率" id="toc-三分辨率">三、分辨率</a>
+<ul>
+<li><a href="#分辨率的几种处理方式" id="toc-分辨率的几种处理方式">1.
+分辨率的几种处理方式</a></li>
+</ul></li>
+<li><a href="#四像素信息输入无损吗"
+id="toc-四像素信息输入无损吗">四、像素信息：输入无损吗</a>
+<ul>
+<li><a href="#补丁内的不同像素模型靠什么区分"
+id="toc-补丁内的不同像素模型靠什么区分">1.
+补丁内的不同像素，模型靠什么区分？</a></li>
+<li><a href="#哪些环节会损失像素信息" id="toc-哪些环节会损失像素信息">2.
+哪些环节会损失像素信息？</a></li>
+<li><a href="#维度瓶颈rae-的实验与-qwen-的维度账"
+id="toc-维度瓶颈rae-的实验与-qwen-的维度账">3. 维度瓶颈：RAE 的实验与
+Qwen 的维度账</a></li>
+<li><a href="#固定数量-query-的容量" id="toc-固定数量-query-的容量">4.
+固定数量 query 的容量</a></li>
+</ul></li>
+<li><a href="#五grounding坐标表示与监督"
+id="toc-五grounding坐标表示与监督">五、Grounding：坐标表示与监督</a>
+<ul>
+<li><a href="#坐标表示和编码器是一起演化的"
+id="toc-坐标表示和编码器是一起演化的">1.
+坐标表示和编码器是一起演化的</a></li>
+<li><a href="#从视觉-token-读出-token-内部的位置"
+id="toc-从视觉-token-读出-token-内部的位置">2. 从视觉 token 读出 token
+内部的位置</a></li>
+<li><a href="#怎样逼模型把语言落到像素上grounding-监督的通用做法"
+id="toc-怎样逼模型把语言落到像素上grounding-监督的通用做法">3.
+怎样逼模型把语言落到像素上：grounding 监督的通用做法</a></li>
+</ul></li>
+<li><a href="#附录人与组谱系"
+id="toc-附录人与组谱系">附录：人与组谱系</a></li>
+</ul></nav>
+  <article class="prose">
+    <div class="hero">
+      <div class="eyebrow">Learning note · 2026-11-26</div>
+      <h1>视觉语言模型：编码器、像素与 grounding</h1>
+      <p>网页版优先：动画只在这里有，PDF 是同一份 Markdown 的打印版。数字只取自读过的原文，未核实的标「待核」。</p>
+    </div>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>工作</strong></th>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>研究问题</strong></th>
+<th style="text-align: left;"><strong>核心方法</strong></th>
+<th style="text-align: left;"><strong>核心结论</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>Flamingo</strong></td>
+<td style="text-align: left;">2022.04</td>
+<td style="text-align: left;">怎样把冻结的视觉模型和语言模型接起来</td>
+<td style="text-align: left;">交错图文 + 适配器</td>
+<td style="text-align: left;">交错网页语料带来 few-shot 能力</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>LLaVA → LLaVA-1.5</strong></td>
+<td style="text-align: left;">2023.04 / 10</td>
+<td style="text-align: left;">简单投影够不够</td>
+<td style="text-align: left;">视觉编码器 + MLP + LLM</td>
+<td style="text-align: left;">数据比连接器重要</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>MM1</strong></td>
+<td style="text-align: left;">2024.03</td>
+<td style="text-align: left;">哪些设计真正重要</td>
+<td style="text-align: left;">系统消融</td>
+<td style="text-align: left;">编码器、分辨率、token
+数重要，连接器不重要</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Qwen2-VL → 2.5-VL</strong></td>
+<td style="text-align: left;">2024.09 / 2025.02</td>
+<td style="text-align: left;">原生分辨率与定位</td>
+<td style="text-align: left;">2D-RoPE + 动态分辨率 + 绝对坐标</td>
+<td style="text-align: left;">坐标系与视觉 token 网格对齐</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>SigLIP 2</strong></td>
+<td style="text-align: left;">2025.02</td>
+<td style="text-align: left;">编码器能否在预训练时就学定位</td>
+<td style="text-align: left;">sigmoid 对比 + LocCa 等</td>
+<td style="text-align: left;">定位和密集特征更好</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>GLIP / LocCa</strong></td>
+<td style="text-align: left;">2021.12 / 2024.03</td>
+<td style="text-align: left;">预训练里怎样放位置监督</td>
+<td style="text-align: left;">定位统一成预训练任务</td>
+<td style="text-align: left;">编码器特征可读出框</td>
+</tr>
+</tbody>
+</table>
+<section id="想回答的问题" class="level2">
+<h2>想回答的问题</h2>
+<p>整理自 2026-11-26 在 CUA 笔记里的追问（这些内容最初写在 <a
+href="https://claude.ai/artifact/FhShbEGD3GtA142Sn2h8aZ">CUA 笔记</a>
+里，后拆出成本篇）：</p>
+<ul>
+<li><strong>A. 输入是否无损</strong>：ViT 以 patch 为单位，patch
+内的不同像素靠什么区分？哪些环节会真正丢像素信息？</li>
+<li><strong>B. 维度与容量</strong>：投影进 LLM 时维度不够、固定数量
+query 压缩、VAE 压缩，各丢多少？RAE 怎么讨论这个问题？</li>
+<li><strong>C. 编码器</strong>：Qwen 用的是什么编码器？CLIP、SigLIP 与
+VAE 的区别？encoder-free 和 encoder-based 的第一步是否一样？</li>
+<li><strong>D. Grounding</strong>：坐标怎么从 token
+里读出来？什么样的训练能逼模型关注像素？DeepSeek TVP 解决的是什么？</li>
+<li><strong>E. 架构与谱系</strong>：VLM
+架构范式怎么演进？哪些组在推动？</li>
+</ul>
+<p>约定：只讨论理解（不讨论生成）的 VLM；VAE 只作为对照出现。</p>
+</section>
+<section id="一架构范式与开源基模" class="level2">
+<h2>一、架构范式与开源基模</h2>
+<section id="年的开源-vlm-基模" class="level3">
+<h3>1. 2023 年的开源 VLM 基模</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>模型</strong></th>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>和 CUA 相关的能力</strong></th>
+<th style="text-align: right;"><strong>引用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Pix2Struct（Google）</td>
+<td style="text-align: left;">2022.10</td>
+<td style="text-align: left;">把遮挡后的网页截图解析成简化 HTML
+作为预训练目标；可变分辨率输入[1]</td>
+<td style="text-align: right;">576</td>
+</tr>
+<tr>
+<td style="text-align: left;">BLIP-2</td>
+<td style="text-align: left;">2023.01</td>
+<td style="text-align: left;">冻结视觉编码器和
+LLM，中间接一个轻量桥接模块</td>
+<td style="text-align: right;">10055</td>
+</tr>
+<tr>
+<td style="text-align: left;">LLaVA</td>
+<td style="text-align: left;">2023.04</td>
+<td style="text-align: left;">用纯文本 GPT-4
+生成图文指令数据，视觉编码器 + LLM 端到端训练[2]</td>
+<td style="text-align: right;">12295</td>
+</tr>
+<tr>
+<td style="text-align: left;">MiniGPT-4 / mPLUG-Owl</td>
+<td style="text-align: left;">2023.04</td>
+<td style="text-align: left;">早期多模态对话模型</td>
+<td style="text-align: right;">3485 / 1327</td>
+</tr>
+<tr>
+<td style="text-align: left;">Kosmos-2</td>
+<td style="text-align: left;">2023.06</td>
+<td style="text-align: left;">用位置 token
+输出框：<code>[文字](框)</code> 的 Markdown 链接格式[3]</td>
+<td style="text-align: right;">1417</td>
+</tr>
+<tr>
+<td style="text-align: left;">Shikra</td>
+<td style="text-align: left;">2023.06</td>
+<td
+style="text-align: left;">坐标直接写成自然语言数字，不加新词表[4]</td>
+<td style="text-align: right;">1123</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen-VL（Alibaba）</td>
+<td style="text-align: left;">2023.08</td>
+<td
+style="text-align: left;">用「图像-描述-框」三元组对齐，具备定位和文字识别[5]</td>
+<td style="text-align: right;">2700</td>
+</tr>
+<tr>
+<td style="text-align: left;">LLaVA-1.5</td>
+<td style="text-align: left;">2023.10</td>
+<td style="text-align: left;">CLIP-ViT-L-336px + MLP 连接器；1.2M
+公开数据，8×A100 约 1 天训完[6]</td>
+<td style="text-align: right;">6365</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ferret（Apple）</td>
+<td style="text-align: left;">2023.10</td>
+<td style="text-align: left;">离散坐标 +
+连续区域特征的混合表示，可输入点、框、任意形状[7]</td>
+<td style="text-align: right;">672</td>
+</tr>
+<tr>
+<td style="text-align: left;">CogVLM → CogAgent（智谱）</td>
+<td style="text-align: left;">2023.11 → 2023.12</td>
+<td style="text-align: left;">CogAgent 在 CogVLM 上加高分辨率分支到
+1120×1120，专门识别网页小元素和小字[8]</td>
+<td style="text-align: right;">889 / 988</td>
+</tr>
+</tbody>
+</table>
+<p><strong>能力到哪了？</strong> 在 SoM 论文的同一子集上（RefCOCOg
+指代理解）：GPT-4V 直接输出坐标 25.7，LLaVA-1.5 63.3，GPT-4V + SoM
+86.4；Shikra、Ferret 原论文报
+82.6、85.8（完整验证集）[9]。也就是说，<strong>专门训过定位数据的开源模型，在自然图像上已经能比较准地框出物体</strong>；但它们输入分辨率低（LLaVA-1.5
+是 336px），也没见过 GUI 数据。CogAgent 把分辨率提到
+1120×1120，理由正是要看清网页里的小元素[8]。</p>
+<p><strong>离 Qwen2.5-VL 还有多远？</strong>
+Qwen-VL（2023.08）已经有框定位和文字识别，但输入只有 448、视觉 token
+固定 256
+个；Qwen2-VL（2024.09）换成动态分辨率；Qwen2.5-VL（2025.02）原生分辨率 +
+框 / 点定位，并把 computer / phone use 作为原生能力。约一年半。</p>
+<p><strong>LLaVA 这条线在做什么？</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>版本</strong></th>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>重点</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">LLaVA</td>
+<td style="text-align: left;">2023.04</td>
+<td style="text-align: left;">视觉指令微调的起点</td>
+</tr>
+<tr>
+<td style="text-align: left;">LLaVA-1.5</td>
+<td style="text-align: left;">2023.10</td>
+<td style="text-align: left;">简单强基线，数据高效</td>
+</tr>
+<tr>
+<td style="text-align: left;">LLaVA-NeXT（博客）</td>
+<td style="text-align: left;">2024-01-30</td>
+<td style="text-align: left;">输入像素提到 4 倍（最高
+672×672、336×1344、1344×336），提升 OCR 和推理[10]</td>
+</tr>
+<tr>
+<td style="text-align: left;">LLaVA-OneVision</td>
+<td style="text-align: left;">2024.08</td>
+<td style="text-align: left;">单图、多图、视频统一到一个模型（Higher
+AnyRes）[11]</td>
+</tr>
+</tbody>
+</table>
+<p>这条线主攻通用多模态理解，不做 GUI agent。和 SoM 的关系在人：Chunyuan
+Li 是 LLaVA、LLaVA-1.5、SoM、LLaVA-OneVision 四篇的共同作者；Hao
+Zhang、Feng Li 同时在 SoM 和 LLaVA-OneVision
+的作者列表里[9][11]。同一个圈子在 2023 年下半年一边用 SoM 去 prompt
+闭源的 GPT-4V 做定位，一边把开源 LLaVA 做成通用基模。</p>
+<p>另一个能对上的人员关系：Mobile-Agent 的作者 Haiyang Xu、Jiabo Ye 也在
+mPLUG-Owl 的作者列表里，代码同在 X-PLUG 组织下[12]。</p>
+</section>
+<section id="vlm-架构范式精读路线" class="level3">
+<h3>2. VLM 架构范式：精读路线</h3>
+<p>下面的顺序参考了朋友转来的一份阅读建议（原清单由另一个模型生成），每篇的结论已按原文摘要核对。按「范式转变」而不是严格按年份排：</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>#</strong></th>
+<th style="text-align: left;"><strong>工作</strong></th>
+<th style="text-align: left;"><strong>时间 / 机构</strong></th>
+<th style="text-align: left;"><strong>核心结论（摘要原意）</strong></th>
+<th style="text-align: left;"><strong>和 CUA 的关系</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">Flamingo</td>
+<td style="text-align: left;">2022.04，DeepMind</td>
+<td
+style="text-align: left;">桥接预训练的纯视觉模型和纯语言模型，能处理任意交错的图文序列；在交错网页语料上训练是获得
+few-shot 能力的关键[13]</td>
+<td style="text-align: left;">「冻结两端、中间接适配器」的起点</td>
+</tr>
+<tr>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">BLIP-2</td>
+<td style="text-align: left;">2023.01</td>
+<td style="text-align: left;">冻结视觉编码器和
+LLM，中间用轻量模块（Q-Former）做视觉瓶颈</td>
+<td style="text-align: left;">Qwen-VL 的 256 个 query
+压缩是同类思路</td>
+</tr>
+<tr>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">LLaVA → LLaVA-1.5</td>
+<td style="text-align: left;">2023.04 / 2023.10</td>
+<td style="text-align: left;">一个 MLP
+投影就够；数据比连接器重要[2][6]</td>
+<td style="text-align: left;">后来 GUI 模型大多沿用「编码器 + MLP +
+LLM」</td>
+</tr>
+<tr>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">VILA</td>
+<td style="text-align: left;">2023.12，NVIDIA + MIT（Ji Lin、Song
+Han）</td>
+<td style="text-align: left;">预训练时冻结 LLM 只能零样本、没有
+in-context
+能力，要解冻；交错图文数据优于纯图文对；指令微调时混回纯文本数据既防文本能力退化，又提升
+VLM 任务[14]</td>
+<td style="text-align: left;">多图推理和 in-context 能力是多步 agent
+的前提</td>
+</tr>
+<tr>
+<td style="text-align: left;">5</td>
+<td style="text-align: left;">MM1</td>
+<td style="text-align: left;">2024.03，Apple</td>
+<td style="text-align: left;">系统消融：图文对 + 交错 + 纯文本的配比对
+few-shot 至关重要；<strong>图像编码器、分辨率、图像 token
+数影响大，连接器设计几乎无关紧要</strong>[15]</td>
+<td style="text-align: left;">直接印证 GUI 的分辨率瓶颈（本章第 4
+节）</td>
+</tr>
+<tr>
+<td style="text-align: left;">6</td>
+<td style="text-align: left;">Molmo / PixMo</td>
+<td style="text-align: left;">2024.09，AI2</td>
+<td style="text-align: left;">不从闭源 VLM
+蒸馏，全靠人工采集的新数据：详细描述、自由问答，以及<strong>一个 2D
+pointing 数据集</strong>；72B 在学术基准和人评上仅次于 GPT-4o[16]</td>
+<td style="text-align: left;"><strong>点击就是
+pointing</strong>——像素级指点能力的直接来源之一（问题 E）</td>
+</tr>
+<tr>
+<td style="text-align: left;">7</td>
+<td style="text-align: left;">Qwen2-VL → 2.5-VL → 3-VL</td>
+<td style="text-align: left;">2024.09 / 2025.02 / 2025.11，Alibaba</td>
+<td style="text-align: left;">动态分辨率 → 原生分辨率 + 窗口注意力 →
+原生 256K 交错上下文、dense 与 MoE 两种规格[17][18][19]</td>
+<td style="text-align: left;">开源 CUA 最常用的骨干（见 CUA
+笔记第五章）</td>
+</tr>
+<tr>
+<td style="text-align: left;">8</td>
+<td style="text-align: left;">InternVL3 → 3.5</td>
+<td style="text-align: left;">2025.04 / 2025.08，上海 AI Lab 等</td>
+<td style="text-align: left;">InternVL3：不再「先有文本 LLM
+再接视觉」，而是在单一预训练阶段同时学多模态和语言（native multimodal
+pre-training）[20]；InternVL3.5：Cascade RL，先离线 RL 求稳、再在线 RL
+精调；视觉分辨率路由器动态调整视觉 token[21]</td>
+<td style="text-align: left;">多模态 RL 的配方，可与 CUA
+笔记第六章对照</td>
+</tr>
+<tr>
+<td style="text-align: left;">9</td>
+<td style="text-align: left;">ERNIE 5.0</td>
+<td style="text-align: left;">2026.02，百度（待核）</td>
+<td style="text-align: left;">所有模态从零开始、在统一的
+next-group-of-tokens 目标下训练；超稀疏
+MoE，专家路由与模态无关；弹性训练一次得到多个尺寸的子模型[22]</td>
+<td style="text-align: left;">「彻底不从文本 LLM
+续训」的原生多模态路线</td>
+</tr>
+<tr>
+<td style="text-align: left;">10</td>
+<td style="text-align: left;">Molmo2 / LLaVA-OneVision-2</td>
+<td style="text-align: left;">2026.01 / 2026.05</td>
+<td style="text-align: left;">Molmo2：视频和多图上的<strong>点选式
+grounding
+与像素级跟踪</strong>，强调连闭源模型也缺这个能力[23]；LLaVA-OV-2：原生分辨率编码器
++ 窗口注意力，把压缩视频流当作 token 分配依据[24]</td>
+<td style="text-align: left;">视频 / 具身方向；pointing
+从图像延伸到视频</td>
+</tr>
+</tbody>
+</table>
+<p><strong>五次范式转变</strong>（同一份建议的概括，作为阅读骨架）：跨模态连接（Flamingo）→
+指令微调（LLaVA）→ 配方与数据（MM1、Molmo）→
+原生分辨率视觉（Qwen2/2.5-VL）→ 原生多模态预训练（InternVL3、ERNIE
+5.0）。</p>
+<p><strong>MSRA Furu Wei 组</strong>：主页列出的代表作包括 LayoutLM
+系列、BEiT 系列、Kosmos / Kosmos-2 等[25]，本笔记已读到的有
+MarkupLM（HTML 结构预训练，本章第 2
+节）、Kosmos-1（2023.02，从零训练的多模态
+LLM，交错图文语料）[26]、Kosmos-2（用位置 token
+输出框）[3]、BEiT（掩码图像建模预训练 ViT）[27]。这一组代表了「读结构 /
+文档版面」这条预训练路线。</p>
+<div class="key">
+<p><strong>一句话</strong>：VLM
+从「冻结两端、中间接适配器」走到「强编码器 + MLP +
+LLM」，再到原生分辨率和原生多模态预训练；MM1
+的消融说明真正重要的是编码器、分辨率和 token 数。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>MM1 认为哪些设计重要、哪些不重要？</li>
+<li>VILA 的三条预训练结论是什么？</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="二视觉编码器" class="level2">
+<h2>二、视觉编码器</h2>
+<section id="编码器的迭代与谱系" class="level3">
+<h3>1. 编码器的迭代与谱系</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>编码器</strong></th>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>要点</strong></th>
+<th style="text-align: left;"><strong>谁在用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">CLIP（OpenAI）</td>
+<td style="text-align: left;">2021.02</td>
+<td style="text-align: left;">图文对比学习[28]</td>
+<td style="text-align: left;">LLaVA-1.5（ViT-L-336px）</td>
+</tr>
+<tr>
+<td style="text-align: left;">OpenCLIP ViT-bigG</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">CLIP 的开源复现与放大</td>
+<td style="text-align: left;">Qwen-VL</td>
+</tr>
+<tr>
+<td style="text-align: left;">EVA-CLIP</td>
+<td style="text-align: left;">2023.03</td>
+<td style="text-align: left;">改进 CLIP 训练，5.0B 的 EVA-02-CLIP-E 在
+ImageNet 零样本 82.0[29]</td>
+<td style="text-align: left;">CogVLM / CogAgent（EVA2-CLIP-E）</td>
+</tr>
+<tr>
+<td style="text-align: left;">SigLIP（Google）</td>
+<td style="text-align: left;">2023.03</td>
+<td style="text-align: left;">把 softmax 对比损失换成逐对
+sigmoid，不需要全局归一化，batch 可放大也可缩小[30]</td>
+<td style="text-align: left;">LLaVA-OneVision（384px，729 token）</td>
+</tr>
+<tr>
+<td style="text-align: left;">InternViT-6B</td>
+<td style="text-align: left;">2023.12</td>
+<td style="text-align: left;">把视觉编码器放大到 6B，再逐步与 LLM
+对齐[31]</td>
+<td style="text-align: left;">InternVL</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen2.5-VL 自研 ViT</td>
+<td style="text-align: left;">2025.02</td>
+<td style="text-align: left;">从头训练；2D-RoPE + 窗口注意力 + SwiGLU /
+RMSNorm；按原生分辨率输入[18]</td>
+<td style="text-align: left;">Qwen2.5-VL</td>
+</tr>
+</tbody>
+</table>
+<p><strong>一条贯穿的编码器谱系：Google Brain Zürich → Google
+DeepMind</strong>。Lucas Beyer、Xiaohua Zhai、Alexander Kolesnikov
+等人在下面几乎每篇里都署名，不是一个人的工作，而是一个组长期推进的路线[32][33][34][35][36][37][38]：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>工作</strong></th>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>解决了什么</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">BiT</td>
+<td style="text-align: left;">2019.12</td>
+<td style="text-align: left;">大规模有监督预训练 + 简单迁移配方</td>
+</tr>
+<tr>
+<td style="text-align: left;">ViT</td>
+<td style="text-align: left;">2020.10</td>
+<td style="text-align: left;">纯 Transformer 处理图像块，不再依赖
+CNN</td>
+</tr>
+<tr>
+<td style="text-align: left;">Scaling ViT</td>
+<td style="text-align: left;">2021.06</td>
+<td style="text-align: left;">ViT 的模型 / 数据 / 算力缩放规律</td>
+</tr>
+<tr>
+<td style="text-align: left;">LiT</td>
+<td style="text-align: left;">2021.11</td>
+<td
+style="text-align: left;">冻结预训练图像模型、只训文本塔，就能做零样本迁移</td>
+</tr>
+<tr>
+<td style="text-align: left;">SigLIP</td>
+<td style="text-align: left;">2023.03</td>
+<td style="text-align: left;">sigmoid 逐对损失替代 softmax
+对比损失[30]</td>
+</tr>
+<tr>
+<td style="text-align: left;">PaLI-3</td>
+<td style="text-align: left;">2023.10</td>
+<td style="text-align: left;">对比 SigLIP 与分类预训练的 ViT：SigLIP
+在分类上略差，但在<strong>定位和图中文字理解</strong>上明显更好；SigLIP
+编码器放大到 2B</td>
+</tr>
+<tr>
+<td style="text-align: left;">PaliGemma</td>
+<td style="text-align: left;">2024.07</td>
+<td style="text-align: left;">开源 3B VLM：SigLIP-So400m +
+Gemma-2B，面向迁移</td>
+</tr>
+<tr>
+<td style="text-align: left;">SigLIP 2</td>
+<td style="text-align: left;">2025.02</td>
+<td style="text-align: left;">在原目标上加入 captioning
+预训练、自蒸馏、掩码预测和在线数据筛选；标题即点明改进了<strong>定位和密集特征</strong></td>
+</tr>
+</tbody>
+</table>
+<p>这条线回答了一个问题：为什么现代 VLM
+普遍收敛成「一个很强的预训练视觉编码器 + 一个
+LLM」，而不是复杂的融合模块。PaLI-3 的发现对 CUA 尤其相关——GUI
+正好是「定位 + 图中文字」最密集的场景。</p>
+</section>
+<section id="前沿模型的编码器怎么保住位置" class="level3">
+<h3>2. 前沿模型的编码器怎么保住位置</h3>
+<p>（来源：Purshow Notes 的 Vision Encoder 与 Encoder-Free
+两篇[39][40]；属二手整理，作者据各家公开代码和报告，本笔记未逐项回查官方代码）</p>
+<p><em>(1) 一个送进 LLM 的视觉 token 覆盖多少像素</em></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>模型</strong></th>
+<th style="text-align: left;"><strong>每个 LLM 视觉 token
+的空间粒度</strong></th>
+<th style="text-align: left;"><strong>怎么从补丁合成</strong></th>
+<th style="text-align: left;"><strong>视觉位置编码</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Kimi K3（MoonViT-V2）</td>
+<td style="text-align: left;">28×28</td>
+<td style="text-align: left;">14 像素补丁，末端空间 2×2
+拼到通道维；视频再对最多 4 帧取均值</td>
+<td style="text-align: left;">64×64 可学习表插值 + 2D RoPE</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen3.8-Flash-Next</td>
+<td style="text-align: left;">32×32</td>
+<td style="text-align: left;">16 像素补丁，空间 2×2 拼接</td>
+<td style="text-align: left;">48×48 绝对位置表插值 + 2D RoPE</td>
+</tr>
+<tr>
+<td style="text-align: left;">DeepSeek-V4.1-Flash</td>
+<td style="text-align: left;"><strong>42×42</strong></td>
+<td style="text-align: left;">14 像素补丁，末端 3×3
+pixel-unshuffle（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>→</mo><mi>N</mi><mi>/</mi><mn>9</mn></mrow><annotation encoding="application/x-tex">N\to N/9</annotation></semantics></math>）</td>
+<td style="text-align: left;">无绝对位置表，只用 2D RoPE</td>
+</tr>
+<tr>
+<td style="text-align: left;">GLM-5.3-Flash</td>
+<td style="text-align: left;">28×28</td>
+<td style="text-align: left;">末端用可学习的步长 2 卷积压缩</td>
+<td style="text-align: left;">只用 2D axial RoPE</td>
+</tr>
+<tr>
+<td style="text-align: left;">MiMo-V2.6-Pro / dots3</td>
+<td style="text-align: left;">32×32 / 28×28</td>
+<td style="text-align: left;">空间 2×2 拼接</td>
+<td style="text-align: left;">只用 2D axial RoPE</td>
+</tr>
+<tr>
+<td style="text-align: left;">Thinking Machines
+Inkling（encoder-free）</td>
+<td style="text-align: left;"><strong>40×40</strong></td>
+<td style="text-align: left;">HMLP 四级局部折叠，<strong>补丁之间没有
+attention</strong></td>
+<td
+style="text-align: left;"><strong>视觉模块内没有任何位置编码</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>pixel shuffle / pixel-unshuffle
+是什么</strong>：两者是一对互逆的张量重排，不做任何计算。pixel shuffle
+出自超分辨率论文 ESPCN（Shi et al. 2016）[41]：把
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>⋅</mo><msup><mi>r</mi><mn>2</mn></msup><mo>,</mo><mspace width="0.222em"></mspace><mi>H</mi><mo>,</mo><mspace width="0.222em"></mspace><mi>W</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(C\cdot r^2,\ H,\ W)</annotation></semantics></math>
+的特征重排成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>,</mo><mspace width="0.222em"></mspace><mi>r</mi><mi>H</mi><mo>,</mo><mspace width="0.222em"></mspace><mi>r</mi><mi>W</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(C,\ rH,\ rW)</annotation></semantics></math>，即<strong>通道换空间</strong>，用来在低分辨率上算完再放大。pixel-unshuffle（也叫
+space-to-depth）反过来：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>,</mo><mspace width="0.222em"></mspace><mi>H</mi><mo>,</mo><mspace width="0.222em"></mspace><mi>W</mi><mo stretchy="false" form="postfix">)</mo><mo>→</mo><mo stretchy="false" form="prefix">(</mo><mi>C</mi><mo>⋅</mo><msup><mi>r</mi><mn>2</mn></msup><mo>,</mo><mspace width="0.222em"></mspace><mi>H</mi><mi>/</mi><mi>r</mi><mo>,</mo><mspace width="0.222em"></mspace><mi>W</mi><mi>/</mi><mi>r</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(C,\ H,\ W)\to(C\cdot r^2,\ H/r,\ W/r)</annotation></semantics></math>，<strong>空间换通道</strong>。VLM
+里「相邻 2×2 个视觉 token 拼成一个」就是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">r=2</annotation></semantics></math>
+的 pixel-unshuffle：token 数变成 1/4，每个 token 的维度变成 4 倍，四个子
+token 各占一段通道，谁在左上谁在右下都还在。Seg2Click 用的是反方向的
+pixel shuffle：把通道里的信息重新摊回空间，得到比视觉 token
+更细的掩码。</p>
+<p>前沿模型的一个视觉 token 普遍覆盖 28–42
+像素见方。合成方式大多是<strong>把相邻补丁拼到通道维</strong>（pixel-unshuffle），而不是平均池化——这样子位置的信息还留在通道里，LLM
+才有可能定位到一个 token 内部。（这一句是本笔记的推断。）</p>
+<p><em>(2) 编码器预训练时就训练定位：SigLIP 2 的 LocCa</em></p>
+<p>SigLIP 2 在 sigmoid 对比损失之外，全程加一个只在训练时使用的
+cross-attention 解码器（LocCa），在 ViT
+补丁特征上做三个生成任务：整图描述、<strong>区域描述 →
+框坐标</strong>、<strong>框坐标 →
+区域描述</strong>。区域框的伪标签由开放词表检测器从 alt-text
+词组自动生成；解码器在推理时丢掉。也就是说，<strong>视觉编码器在预训练阶段就被要求让补丁特征能读出坐标</strong>——这是「编码器和定位输出协同设计」在编码器一侧最直接的例子。同时它用
+NaFlex 保持原始长宽比，按 128 / 256 / 576 / 784 / 1024 几档 token
+预算训练，位置编码是可学习的绝对位置表加插值，不用 RoPE。</p>
+<p><em>(3) 最后一层不一定适合定位：Perception Encoder</em></p>
+<p>Meta 的 PE-G（1.88B）发现最好的视觉特征在中间层：检测和深度在第 39
+层、跟踪在第 32 层、OCR 在第 38 层；从第 33 层起出现「全局
+token」，后面十几层逐渐做全局语义聚合，<strong>局部空间信息因此丢失</strong>。所以另训一个
+PE-spatial：蒸馏第 41 层特征和 SAM 2.1
+的掩码对应关系，让最后一层重新具备密集的空间特征。对 CUA
+的含义：对比学习得到的编码器，末层特征偏语义、偏全局，直接拿来定位不一定合适。</p>
+<p><em>(4) Encoder-free：把定位完全交给 LLM</em></p>
+<p>MAI-Base-2、NEO、SenseNova-U1、Gemma4-12B、Inkling 等去掉深层
+ViT，只用轻量的补丁投影。</p>
+<p><strong>encoder-free 和 encoder-based
+的第一步其实一样</strong>：都是切块、展平、线性投影（ViT
+的第一层本来就是 patch embedding）。区别只在投影之后：encoder-based
+再接几十层 ViT，encoder-free 直接（或经很浅的变换）送进
+LLM。所以上面「补丁内位置靠投影矩阵的不同列编码、维度够就无损」的分析，对
+encoder-free 同样成立。以 Inkling 的 HMLP 为例（据 Purshow
+的整理[39]），它是<strong>四级 pixel-unshuffle +
+MLP</strong>，每级的输出维度都不小于它覆盖的原始像素数：</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>级</strong></th>
+<th style="text-align: left;"><strong>空间折叠</strong></th>
+<th style="text-align: right;"><strong>覆盖原始像素（RGB）</strong></th>
+<th style="text-align: left;"><strong>输入 → 输出维度</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">1</td>
+<td style="text-align: left;">5×5 像素拼到通道</td>
+<td style="text-align: right;">5×5×3 = 75</td>
+<td style="text-align: left;">75 → 128</td>
+</tr>
+<tr>
+<td style="text-align: left;">2</td>
+<td style="text-align: left;">2×2 拼接</td>
+<td style="text-align: right;">10×10×3 = 300</td>
+<td style="text-align: left;">512 → 320</td>
+</tr>
+<tr>
+<td style="text-align: left;">3</td>
+<td style="text-align: left;">4×4 拼接</td>
+<td style="text-align: right;">40×40×3 = 4,800</td>
+<td style="text-align: left;">5,120 → 4,800</td>
+</tr>
+<tr>
+<td style="text-align: left;">4</td>
+<td style="text-align: left;">两个时间位置拼接</td>
+<td style="text-align: right;">静态图复制时间维，有效仍是 4,800</td>
+<td style="text-align: left;">9,600 → 6,144</td>
+</tr>
+</tbody>
+</table>
+<p>对静态图，每一级输出维度都 ≥ 覆盖的原始像素数（第 3
+级正好相等），维度上留足了无损的空间；对真实视频，第 4 级把两帧的 9,600
+个数压到 6,144，才开始真正压缩。每级中间有 RMSNorm 和
+GELU，是非线性的，所以这里说的只是「维度够」，不等于严格可逆。Gemma4-12B
+等其他 encoder-free
+模型的具体结构本笔记没有读到原始资料。这样，定位的分辨率上限由补丁投影决定（Inkling
+是 40 像素），「从 token 还原像素」必须完全由 LLM 主干学会。Purshow
+主张这条路的理由主要在训练系统：ViT 和 LLM
+的计算形状、并行策略不同，视觉负载随样本变化，会拖慢流水线；去掉编码器后，调度和性能建模更接近纯文本
+LLM。</p>
+<div class="key">
+<p><strong>一句话</strong>：现代 VLM 普遍收敛成「强预训练编码器 +
+LLM」；编码器一侧有 Google Brain Zürich 的 ViT → SigLIP
+谱系，前沿模型每个视觉 token 覆盖 28–42
+像素见方，合成方式多为拼接（pixel-unshuffle）。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>PaLI-3 比较 SigLIP 与分类预训练的 ViT，发现了什么？</li>
+<li>pixel-unshuffle 和平均池化在保留位置信息上有什么区别？</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="三分辨率" class="level2">
+<h2>三、分辨率</h2>
+<section id="分辨率的几种处理方式" class="level3">
+<h3>1. 分辨率的几种处理方式</h3>
+<p>屏幕是 1920×1080 甚至 4K，按钮和字很小。CogAgent
+给过一个算账：1120×1120 的图按 14 像素切块是 6,400 个
+token[8]。各家的解法：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>模型</strong></th>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>分辨率处理</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">LLaVA-1.5</td>
+<td style="text-align: left;">2023.10</td>
+<td style="text-align: left;">固定 336×336[6]</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen-VL</td>
+<td style="text-align: left;">2023.08</td>
+<td style="text-align: left;">训练第二阶段把输入从 224 提到 448；用
+cross-attention 适配器把视觉特征压到固定 256 个，并加 2D
+绝对位置编码保住位置信息[5]</td>
+</tr>
+<tr>
+<td style="text-align: left;">Monkey</td>
+<td style="text-align: left;">2023.11</td>
+<td style="text-align: left;">把图切成多块 448×448，每块单独适配，最高
+1344×896[42]</td>
+</tr>
+<tr>
+<td style="text-align: left;">CogAgent</td>
+<td style="text-align: left;">2023.12</td>
+<td style="text-align: left;">双分支：224
+的低分辨率大编码器（EVA2-CLIP-E）+ 0.30B 的高分辨率分支（1120×1120），用
+cross-attention 融合，在分辨率和算力间折中[8]</td>
+</tr>
+<tr>
+<td style="text-align: left;">LLaVA-NeXT</td>
+<td style="text-align: left;">2024.01</td>
+<td style="text-align: left;">AnyRes：最高
+672×672、336×1344、1344×336[10]</td>
+</tr>
+<tr>
+<td style="text-align: left;">Ferret-UI</td>
+<td style="text-align: left;">2024.04</td>
+<td style="text-align: left;">按屏幕方向切成 2
+张子图分别编码（竖屏横切、横屏竖切）[43]</td>
+</tr>
+<tr>
+<td style="text-align: left;">LLaVA-OneVision</td>
+<td style="text-align: left;">2024.08</td>
+<td style="text-align: left;">Higher AnyRes，SigLIP 384 为单元[11]</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen2-VL</td>
+<td style="text-align: left;">2024.09</td>
+<td style="text-align: left;">Naive Dynamic
+Resolution：不同分辨率的图变成不同数量的 token；M-RoPE[17]</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen2.5-VL</td>
+<td style="text-align: left;">2025.02</td>
+<td style="text-align: left;">原生分辨率：长宽缩放到 28 的倍数直接送入
+ViT，用窗口注意力控制算力[18]</td>
+</tr>
+</tbody>
+</table>
+<p><strong>脉络</strong>：固定小分辨率 → 切块拼接（Monkey、AnyRes）→
+专门的高分辨率分支（CogAgent）→ 原生动态分辨率（Qwen2-VL /
+2.5-VL）。CogAgent 声称是第一个<strong>只看截图</strong>就在 AitW 和
+Mind2Web 上超过「读 HTML 的 LLM」的通用
+VLM[8]——分辨率是让纯截图路线可行的前提之一。</p>
+<div class="key">
+<p><strong>一句话</strong>：分辨率处理从固定小图走到切块拼接、高分辨率分支，再到原生动态分辨率；这是纯截图路线能走通的前提之一。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>CogAgent 为什么用双分支？</li>
+<li>Qwen2-VL 的 Naive Dynamic Resolution 解决了什么问题？</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="四像素信息输入无损吗" class="level2">
+<h2>四、像素信息：输入无损吗</h2>
+<p>本章四组动画：patch 嵌入、VAE 压缩、维度瓶颈、固定
+query（网页版可交互）。</p>
+<section id="补丁内的不同像素模型靠什么区分" class="level3">
+<h3>1. 补丁内的不同像素，模型靠什么区分？</h3>
+<p><strong>不是靠位置编码。</strong> 位置编码（绝对位置表或 2D
+RoPE）只告诉模型「这是第几行第几列的补丁」。补丁内部的位置由<strong>补丁嵌入的线性投影</strong>区分：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold-italic">𝒕</mi><mo>=</mo><mi>W</mi><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">v</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi></mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">patch</mtext><mo stretchy="false" form="postfix">)</mo><mo>+</mo><mi mathvariant="bold-italic">𝒃</mi><mo>,</mo><mspace width="2.0em"></mspace><mi>W</mi><mo>∈</mo><msup><mi mathvariant="double-struck">ℝ</mi><mrow><mi>D</mi><mo>×</mo><mn>3</mn><msup><mi>p</mi><mn>2</mn></msup></mrow></msup></mrow><annotation encoding="application/x-tex">
+\mathbf t = W\,\mathrm{vec}(\text{patch}) + \mathbf b,\qquad W\in\mathbb R^{D\times 3p^2}
+</annotation></semantics></math></p>
+<p>补丁里第
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>u</mi><mo>,</mo><mi>v</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(u,v)</annotation></semantics></math>
+个像素的第
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+个通道，乘的是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math>
+中<strong>专属于它的那一列</strong>。同样一个亮点，落在补丁左上角和右下角，乘的是不同的列，得到的
+token 向量就不同——补丁内的位置被编码进了「哪一列被激活」。若
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>≥</mo><mn>3</mn><msup><mi>p</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">D\ge 3p^2</annotation></semantics></math>
+且
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math>
+满秩，这个映射是单射，<strong>补丁化这一步可以完全无损</strong>（这是线性代数推导，不依赖具体论文）。</p>
+<div class="anim" data-anim="patch">
+<p><em>动画加载中……</em></p>
+</div>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>编码器</strong></th>
+<th style="text-align: left;"><strong>补丁</strong></th>
+<th style="text-align: right;"><strong>补丁内原始数值
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><msup><mi>p</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">3p^2</annotation></semantics></math></strong></th>
+<th style="text-align: right;"><strong>嵌入维度
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math></strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">SigLIP2-B</td>
+<td style="text-align: left;">16×16</td>
+<td style="text-align: right;">768</td>
+<td style="text-align: right;">768[44]</td>
+</tr>
+<tr>
+<td style="text-align: left;">DINOv2-B</td>
+<td style="text-align: left;">14×14</td>
+<td style="text-align: right;">588</td>
+<td style="text-align: right;">768[44]</td>
+</tr>
+<tr>
+<td style="text-align: left;">DeepSeek-ViT（据 Purshow）</td>
+<td style="text-align: left;">14×14</td>
+<td style="text-align: right;">588</td>
+<td style="text-align: right;">1024[39]</td>
+</tr>
+</tbody>
+</table>
+<p>补丁化之后的 ViT
+层是非线性的，训练目标又偏语义，信息可能在后面丢掉。有一组直接的反证：RAE（2025.10）把<strong>冻结的</strong>
+DINOv2-B、SigLIP2-B 编码器接一个 ViT 解码器去重建 ImageNet 图像，重建
+FID 分别是 0.49、0.53，好于 Stable Diffusion 的
+VAE（0.62）；作者明确反驳了「表征编码器只保留高层语义、丢掉低层细节」的假设[44]。也就是说，<strong>至少对
+256
+分辨率的自然图像，这些语义编码器的补丁特征里仍保留着足以重建像素的信息</strong>。</p>
+</section>
+<section id="哪些环节会损失像素信息" class="level3">
+<h3>2. 哪些环节会损失像素信息？</h3>
+<p>判据很简单：<strong>某一步之后的数值个数，是否少于它所覆盖的原始像素数值个数</strong>。少了就必然有损——线性映射的秩不超过输出维度；对一般的连续映射，从
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="double-struck">ℝ</mi><mi>n</mi></msup><annotation encoding="application/x-tex">\mathbb R^n</annotation></semantics></math>
+到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="double-struck">ℝ</mi><mi>m</mi></msup><annotation encoding="application/x-tex">\mathbb R^m</annotation></semantics></math>（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>&lt;</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">m&lt;n</annotation></semantics></math>）也不存在连续的单射。不少于只是「有可能无损」，还要看映射本身。按这个判据逐个看：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>环节</strong></th>
+<th style="text-align: left;"><strong>是否有损</strong></th>
+<th style="text-align: left;"><strong>说明</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">切块 + 线性投影</td>
+<td style="text-align: left;">维度够就可以无损</td>
+<td
+style="text-align: left;"><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>≥</mo><mn>3</mn><msup><mi>p</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">D\ge 3p^2</annotation></semantics></math>
+且满秩即可逆（见上）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>送入前缩小截图</strong></td>
+<td style="text-align: left;"><strong>有损</strong></td>
+<td
+style="text-align: left;">多个像素平均成一个，不同原图可能变成同一张小图；OSWorld
+降采样实验</td>
+</tr>
+<tr>
+<td style="text-align: left;">相邻 token 拼接（pixel-unshuffle）</td>
+<td style="text-align: left;">不损</td>
+<td style="text-align: left;">只是重排</td>
+</tr>
+<tr>
+<td style="text-align: left;">相邻 token <strong>取平均</strong> /
+时间维取平均</td>
+<td style="text-align: left;"><strong>有损</strong></td>
+<td style="text-align: left;">动画第 6 幕；Kimi K3 对最多 4
+帧取均值，视频的帧间细节在这里压掉[39]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>固定数量的 query
+压缩</strong></td>
+<td style="text-align: left;">大图必然有损</td>
+<td style="text-align: left;">Qwen-VL 无论多大的图都压成 256 个视觉
+token[5]，BLIP-2 的 Q-Former 同理</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>投影到 LLM
+时的维度瓶颈</strong></td>
+<td style="text-align: left;">维度不足就有损</td>
+<td style="text-align: left;">见下表</td>
+</tr>
+<tr>
+<td style="text-align: left;">深层非线性 ViT + 语义训练目标</td>
+<td style="text-align: left;">不保证保留</td>
+<td style="text-align: left;">Perception Encoder 末层丢局部空间信息；RAE
+显示冻结编码器仍能高质量重建，但重建 FID 不为 0，不是严格无损[44]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>VAE</strong></td>
+<td style="text-align: left;"><strong>设计上就有损</strong></td>
+<td style="text-align: left;">目标就是压缩：LDM
+论文把第一阶段称为「感知压缩」，会去掉高频细节[45]；Wan2.1-VAE
+时间×高×宽压缩 4×8×8、16 个通道，元素压缩比 48:1（据 Purshow 的 Video
+VAE 笔记[46]）；离散化的 VQ tokenizer 还要再加一层量化损失</td>
+</tr>
+</tbody>
+</table>
+<div class="anim" data-anim="vae">
+<p><em>动画加载中……</em></p>
+</div>
+<p><strong>前沿 VLM 每个视觉 token 的维度 vs
+它覆盖的原始像素数</strong>（静态图像；结构数字据 Purshow
+的整理[39]，计算为本笔记所做）：</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>模型</strong></th>
+<th style="text-align: left;"><strong>每 token 覆盖</strong></th>
+<th style="text-align: right;"><strong>原始数值</strong></th>
+<th style="text-align: right;"><strong>送入 LLM 的维度</strong></th>
+<th style="text-align: left;"><strong>维度上是否够</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Kimi K3</td>
+<td style="text-align: left;">28×28×3</td>
+<td style="text-align: right;">2,352</td>
+<td style="text-align: right;">7,168</td>
+<td style="text-align: left;">够</td>
+</tr>
+<tr>
+<td style="text-align: left;">GLM-5.3-Flash</td>
+<td style="text-align: left;">28×28×3</td>
+<td style="text-align: right;">2,352</td>
+<td style="text-align: right;">4,096</td>
+<td style="text-align: left;">够</td>
+</tr>
+<tr>
+<td style="text-align: left;">dots3</td>
+<td style="text-align: left;">28×28×3</td>
+<td style="text-align: right;">2,352</td>
+<td style="text-align: right;">5,120</td>
+<td style="text-align: left;">够</td>
+</tr>
+<tr>
+<td style="text-align: left;">Muse Spark</td>
+<td style="text-align: left;">28×28×3</td>
+<td style="text-align: right;">2,352</td>
+<td style="text-align: right;">8,192</td>
+<td style="text-align: left;">够</td>
+</tr>
+<tr>
+<td style="text-align: left;">MiMo-V2.6-Pro</td>
+<td style="text-align: left;">32×32×3</td>
+<td style="text-align: right;">3,072</td>
+<td style="text-align: right;">6,144</td>
+<td style="text-align: left;">够</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen3.8-Flash-Next</td>
+<td style="text-align: left;">32×32×3</td>
+<td style="text-align: right;">3,072</td>
+<td style="text-align: right;"><strong>2,560</strong></td>
+<td style="text-align: left;"><strong>不够</strong>（约 0.83 倍）</td>
+</tr>
+<tr>
+<td style="text-align: left;">DeepSeek-V4.1-Flash</td>
+<td style="text-align: left;">42×42×3</td>
+<td style="text-align: right;">5,292</td>
+<td style="text-align: right;"><strong>5,120</strong></td>
+<td style="text-align: left;"><strong>略不够</strong>（约 0.97 倍）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Inkling（encoder-free）</td>
+<td style="text-align: left;">40×40×3</td>
+<td style="text-align: right;">4,800</td>
+<td style="text-align: right;">6,144</td>
+<td style="text-align: left;">够</td>
+</tr>
+</tbody>
+</table>
+<p>维度够是无损的必要条件，不是充分条件；维度不够则一定有损。真实截图的像素高度相关（大片纯色背景），实际需要的信息量远小于原始数值个数，所以「维度略不够」不一定影响定位。</p>
+</section>
+<section id="维度瓶颈rae-的实验与-qwen-的维度账" class="level3">
+<h3>3. 维度瓶颈：RAE 的实验与 Qwen 的维度账</h3>
+<p>RAE 第 4.1 节专门做了这个实验[44]：拿一张图，用 DINOv2-B 编码（每个
+token
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>768</mn></mrow><annotation encoding="application/x-tex">n=768</annotation></semantics></math>
+维），让扩散模型去拟合这一张图。</p>
+<ul>
+<li>固定深度、改宽度：DiT 宽度
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+从 384 加到
+784，<strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>&lt;</mo><mn>768</mn></mrow><annotation encoding="application/x-tex">d&lt;768</annotation></semantics></math>
+时生成质量很差、损失降不下去；一旦
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>≥</mo><mn>768</mn></mrow><annotation encoding="application/x-tex">d\ge 768</annotation></semantics></math>，几乎完美复现原图</strong>。</li>
+<li>固定宽度
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>384</mn></mrow><annotation encoding="application/x-tex">d=384</annotation></semantics></math>、把深度从
+12 层翻倍到 24 层：仍然满是伪影，损失也降不到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>768</mn></mrow><annotation encoding="application/x-tex">d=768</annotation></semantics></math>
+的水平。所以是<strong>宽度</strong>的问题，不是总参数量的问题。</li>
+<li>定理 1 给了下界：模型内部只有
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+维通道时，单样本情形下平均损失至少是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mi>n</mi><mo>−</mo><mi>d</mi></mrow><mi>n</mi></mfrac><annotation encoding="application/x-tex">\frac{n-d}{n}</annotation></semantics></math>。</li>
+<li>他们的解释：扩散训练往数据上直接加满维高斯噪声，把原本低维的数据流形「扩散」成了满秩分布，模型容量必须跟着完整的数据维度走。这正好和「数据流形本征维度低」的常见看法相反，作者认为矛盾来自扩散的建模方式。</li>
+<li>工程对策：不加宽整个 DiT，只接一个浅而宽的去噪头（DDT
+head）；噪声调度按「有效数据维度 = token 数 × 每个 token
+的维度」做平移。</li>
+</ul>
+<div class="anim" data-anim="bottleneck">
+<p><em>动画加载中……</em></p>
+</div>
+<p><strong>搬到 VLM 上要打折扣</strong>：VLM
+的视觉投影是判别式的，不往输入里加噪声，「本征维度低」的论点在那里仍然成立——截图的大片纯色背景本来就不需要那么多维。所以
+RAE 的结论能直接说明的是「宽度小于 token
+维度时，信息有硬性的丢失下界」，至于对定位精度有多大影响，要看具体任务。</p>
+<p><strong>Qwen2.5-VL 的维度账</strong>（论文表 1[18]）：ViT 宽
+1,280，补丁 14；一个 14×14 RGB 补丁是 588 个数 → 1,280 维，够。2×2
+合并后
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><mn>1280</mn><mo>=</mo><mn>5120</mn></mrow><annotation encoding="application/x-tex">4\times1280=5120</annotation></semantics></math>
+维，再经 MLP 投到 LLM 的宽度：</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>规格</strong></th>
+<th style="text-align: left;"><strong>每个 LLM token 覆盖</strong></th>
+<th style="text-align: right;"><strong>原始数值</strong></th>
+<th style="text-align: right;"><strong>合并器输出（= LLM
+宽度）</strong></th>
+<th style="text-align: left;"><strong>维度上是否够</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Qwen2.5-VL-3B</td>
+<td style="text-align: left;">28×28×3</td>
+<td style="text-align: right;">2,352</td>
+<td style="text-align: right;"><strong>2,048</strong></td>
+<td style="text-align: left;"><strong>不够</strong>（约 0.87 倍）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen2.5-VL-7B</td>
+<td style="text-align: left;">28×28×3</td>
+<td style="text-align: right;">2,352</td>
+<td style="text-align: right;">3,584</td>
+<td style="text-align: left;">够</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen2.5-VL-72B</td>
+<td style="text-align: left;">28×28×3</td>
+<td style="text-align: right;">2,352</td>
+<td style="text-align: right;">8,192</td>
+<td style="text-align: left;">够</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Qwen 的视觉编码器是什么？</strong> 不是 VAE，是 CLIP
+一类的对比学习编码器：</p>
+<ul>
+<li><strong>Qwen2-VL</strong>：约 675M 参数的 ViT，<strong>用 DFN 的 ViT
+初始化</strong>，把原来固定的位置编码换成 2D
+RoPE[17]。DFN（Apple，2023.09）是一篇研究「用一个网络过滤网络图文数据」的论文，其产物是在过滤后数据上训练的
+CLIP 模型[47]。</li>
+<li><strong>Qwen2.5-VL</strong>：<strong>从头训练</strong>的新 ViT（32
+层、宽 1,280、SwiGLU + RMSNorm、窗口注意力，只有第 7 / 15 / 23 / 31
+层是全局注意力），训练分三段：CLIP 预训练 → 视觉-语言对齐 →
+端到端微调[18]。论文只写了「CLIP pre-training」，<strong>没有说明用的是
+softmax 对比损失还是 SigLIP 的 sigmoid 损失</strong>。</li>
+</ul>
+<p><strong>对比学习编码器和 VAE 的区别</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;"><strong>CLIP / SigLIP
+类编码器</strong></th>
+<th style="text-align: left;"><strong>VAE</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">训练目标</td>
+<td style="text-align: left;">图文配对：让匹配的图和文的向量靠近</td>
+<td style="text-align: left;">重建像素 + KL 正则</td>
+</tr>
+<tr>
+<td style="text-align: left;">关心什么</td>
+<td style="text-align: left;">语义：图里是什么</td>
+<td style="text-align: left;">外观：能否画回原图</td>
+</tr>
+<tr>
+<td style="text-align: left;">每个 token 的维度</td>
+<td style="text-align: left;">高，一般 ≥ 补丁内原始数值（588 →
+1,280）</td>
+<td style="text-align: left;">低，刻意压缩（Wan2.1-VAE：4×8×8×3 = 768
+个数 → 16 个通道，48:1）</td>
+</tr>
+<tr>
+<td style="text-align: left;">用在哪</td>
+<td style="text-align: left;">VLM 的「眼睛」</td>
+<td style="text-align: left;">扩散模型的潜空间</td>
+</tr>
+</tbody>
+</table>
+<p>CLIP 和 SigLIP 的差别只在损失：CLIP 对整个 batch 做 softmax，SigLIP
+对每一对图文单独做 sigmoid
+二分类（第二章编码器一节）。两者都<strong>没有被要求保留像素</strong>，信息是否保留靠的是维度充足和训练数据；RAE
+的重建实验说明它们实际上保留了很多。</p>
+</section>
+<section id="固定数量-query-的容量" class="level3">
+<h3>4. 固定数量 query 的容量</h3>
+<p><strong>算法很简单</strong>：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math>
+个 query、每个
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+维，总容量是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>⋅</mo><mi>d</mi></mrow><annotation encoding="application/x-tex">Q\cdot d</annotation></semantics></math>
+个数，<strong>与输入分辨率无关</strong>；输入的原始数值是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi><mo>⋅</mo><mi>W</mi><mo>⋅</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">H\cdot W\cdot 3</annotation></semantics></math>。前者小于后者就必然有损，而且图越大越亏：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">容量比</mtext><mo>=</mo><mfrac><mrow><mi>Q</mi><mo>⋅</mo><mi>d</mi></mrow><mrow><mi>H</mi><mo>⋅</mo><mi>W</mi><mo>⋅</mo><mn>3</mn></mrow></mfrac><mspace width="0.222em"></mspace><mo>∝</mo><mspace width="0.222em"></mspace><mfrac><mn>1</mn><mrow><mi>H</mi><mi>W</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">
+\text{容量比}=\frac{Q\cdot d}{H\cdot W\cdot 3}\ \propto\ \frac{1}{HW}
+</annotation></semantics></math></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>模型</strong></th>
+<th style="text-align: left;"><strong>压缩方式</strong></th>
+<th style="text-align: right;"><strong>容量</strong></th>
+<th style="text-align: left;"><strong>对照</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">BLIP-2[48]</td>
+<td style="text-align: left;">Q-Former，32 个 query × 768 维</td>
+<td style="text-align: right;">24,576</td>
+<td style="text-align: left;">冻结 ViT-L/14 的特征是 257×1,024 =
+263,168；224×224 原图是 150,528
+个数。作者明说这是<strong>有意设计的信息瓶颈</strong>，配合预训练目标「迫使
+query 只提取和文本最相关的视觉信息」</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen-VL[5]</td>
+<td style="text-align: left;">256 个 query 的 cross-attention
+适配器</td>
+<td style="text-align: right;">256 ×
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math></td>
+<td style="text-align: left;">448×448 输入是 602,112 个数，每个 query 要
+≥ 2,352 维才在维度上够；同样 256 个 token 若要装下一张 1920×1080
+截图（6,220,800 个数），每个要 ≥ 24,300 维——所以只能先缩到 448</td>
+</tr>
+</tbody>
+</table>
+<div class="anim" data-anim="query">
+<p><em>动画加载中……</em></p>
+</div>
+<p><strong>谁在研究这件事</strong></p>
+<ul>
+<li><strong>Honeybee（Kakao
+Brain，2023.12）</strong>[49]：给投影器定了两个要求——token
+数量可灵活调节（为了效率），以及<strong>保留局部上下文</strong>（为了空间理解）。它发现
+resampler、Q-Former
+这类「抽象器」在空间理解任务上比线性投影器难学：抽象过程没有局部性设计，注意力集中在少数区域，丢掉了细节；线性投影是一对一变换，局部信息全在。于是提出
+C-Abstractor（卷积）/ D-Abstractor（可变形注意力），既能调 token
+数，又保留局部性。</li>
+<li><strong>DeCo（2024.05）</strong>[50]：沿着语言 token
+往回追语义流，发现 Q-Former 这类压缩式投影器把补丁抽象成少数几个「物体 /
+属性」概念，LLM
+再按指令抽象一次——「双重抽象」，造成视觉语义的累积缺失。改法是<strong>在补丁层面压缩数量</strong>（无参数的
+2D 自适应池化），把语义抽象完全交给 LLM；视觉定位任务上提升 7.1%。</li>
+<li><strong>MM1（2024.03）</strong>：连接器的类型几乎无关紧要，图像
+token 数和分辨率影响大（第一章精读路线）。</li>
+<li><strong>FastV（2024.03）</strong>[51]：推理时剪枝——发现
+LLaVA-1.5、Qwen-VL 等模型深层对视觉 token 的注意力极其低效，第 2
+层之后剪掉一半视觉 token，LLaVA-1.5-13B 的计算量减少
+45%，在通用理解任务上不掉点（论文没有测 GUI 定位）。</li>
+<li>GUI 里的同类做法：ShowUI 按 UI 结构挑视觉 token（减少
+33%），InternVL3.5 用分辨率路由器动态调节视觉 token 数。</li>
+</ul>
+<p><strong>结论</strong>：前沿模型基本放弃了固定数量 query，改为「MLP
+投影 + 相邻 token 拼接」（Purshow 也提到
+Q-Former「目前应该也没有多少人再使用了」）。Honeybee 和 DeCo 的发现对
+grounding
+尤其要紧：<strong>比信息总量更重要的是空间局部性</strong>——DeCo
+用的平均池化在数值上同样有损，但保留了「哪个 token
+对应哪块区域」，定位反而更好。</p>
+<div class="key">
+<p><strong>一句话</strong>：切 patch 加线性投影在维度够时可以无损，patch
+内的位置由投影矩阵的不同列编码，位置编码只负责 patch
+级位置；真正丢像素信息的是输入前缩小、取平均或固定 query
+压缩、投影维度不足，以及以压缩为目标的 VAE。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>patch 内的位置由什么编码？位置编码负责什么？</li>
+<li>Qwen2.5-VL-3B 为什么在维度上「不够」？</li>
+<li>固定数量 query 的容量比为什么随分辨率按 1/(HW) 下降？</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="五grounding坐标表示与监督" class="level2">
+<h2>五、Grounding：坐标表示与监督</h2>
+<section id="坐标表示和编码器是一起演化的" class="level3">
+<h3>1. 坐标表示和编码器是一起演化的</h3>
+<p>CUA 的核心能力是把一句话落到屏幕上的一个像素位置。模型内部只有
+token，问题是：<strong>坐标怎么从 token 里「读」出来？</strong>
+这件事有两半——输出端（坐标写成什么）和输入端（编码器怎么保留位置）——它们是一起演化的。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>工作</strong></th>
+<th style="text-align: left;"><strong>坐标怎么输出</strong></th>
+<th style="text-align: left;"><strong>编码器 / 位置那一侧</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">2021.09</td>
+<td style="text-align: left;">Pix2Seq（Google，Ting Chen、Geoffrey
+Hinton）[52]</td>
+<td style="text-align: left;">把检测当成语言建模：框的角坐标均匀量化成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>1</mn><mo>,</mo><msub><mi>n</mi><mtext mathvariant="normal">bins</mtext></msub><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">[1, n_{\text{bins}}]</annotation></semantics></math>
+的离散 token；600×600 的图用 600 个 bin 就零量化误差</td>
+<td
+style="text-align: left;">普通视觉骨干；作者的直觉是「网络若已经知道物体在哪，只需教它读出来」</td>
+</tr>
+<tr>
+<td style="text-align: left;">2022.02</td>
+<td style="text-align: left;">OFA（Alibaba）[53]</td>
+<td style="text-align: left;">框角坐标量化为<strong>位置
+token</strong>，和文字、图像码共用一个词表</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">2023.06</td>
+<td style="text-align: left;">Kosmos-2（MSRA）[3]</td>
+<td style="text-align: left;">224×224 的图切成 32×32 个 bin（每个 7×7
+像素），新增 1,024 个位置 token；用 Markdown 链接
+<code>[文字](框)</code> 输出</td>
+<td style="text-align: left;">补丁 14×14：一个 bin 正好是半个补丁</td>
+</tr>
+<tr>
+<td style="text-align: left;">2023.06</td>
+<td style="text-align: left;">Shikra[4]</td>
+<td
+style="text-align: left;">坐标直接写成自然语言数字，<strong>不加新词表</strong></td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">2023.07</td>
+<td style="text-align: left;">NaViT（Google）[54]</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;"><strong>原生分辨率
+ViT</strong>：用序列打包处理任意分辨率和长宽比，不再先缩放到固定尺寸</td>
+</tr>
+<tr>
+<td style="text-align: left;">2023.08</td>
+<td style="text-align: left;">Qwen-VL[5]</td>
+<td style="text-align: left;">框坐标归一化到
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">[0, 1000)</annotation></semantics></math>，写成
+<code>(x1,y1),(x2,y2)</code>
+文本，<strong>不需要额外的位置词表</strong>，用特殊 token
+标出框的起止</td>
+<td style="text-align: left;">固定 448 输入；适配器的 cross-attention
+里加 2D 绝对位置编码，防止压缩时丢位置</td>
+</tr>
+<tr>
+<td style="text-align: left;">2023.10</td>
+<td style="text-align: left;">Ferret（Apple）[7]</td>
+<td style="text-align: left;">离散坐标 + 连续区域特征的混合表示</td>
+<td style="text-align: left;">空间感知的视觉采样器</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024.01</td>
+<td style="text-align: left;">SeeClick[55]</td>
+<td style="text-align: left;">GUI 上第一次做 grounding 预训练：0–1
+的相对坐标，保留两位小数的文本</td>
+<td style="text-align: left;">基于 Qwen-VL</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024.09</td>
+<td style="text-align: left;">Qwen2-VL[17]</td>
+<td style="text-align: left;">仍是
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1000</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">[0, 1000)</annotation></semantics></math>
+归一化文本坐标</td>
+<td style="text-align: left;"><strong>ViT 去掉绝对位置编码，换成
+2D-RoPE</strong>；动态分辨率；相邻 2×2 个视觉 token 用 MLP 合成一个；LLM
+里用 M-RoPE 区分图像的高、宽维度</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024.09</td>
+<td style="text-align: left;">Molmo[16]</td>
+<td
+style="text-align: left;"><strong>点</strong>（pointing）作为输出，专门采集
+2D pointing 数据</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024.10</td>
+<td style="text-align: left;">Claude computer use[56]</td>
+<td style="text-align: left;">训练模型「数像素」</td>
+<td style="text-align: left;">未公开</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025.01</td>
+<td style="text-align: left;">UI-TARS[57]</td>
+<td style="text-align: left;">直接预测要操作元素的坐标</td>
+<td style="text-align: left;">基于 Qwen2-VL</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025.02</td>
+<td style="text-align: left;">Qwen2.5-VL[18]</td>
+<td
+style="text-align: left;"><strong>绝对坐标</strong>：框和点都用输入图像的实际像素尺寸表示。论文明说相对坐标「无法有效表示物体在图中的原始大小和位置」</td>
+<td style="text-align: left;">原生分辨率：长宽缩放到 28 的倍数直接送入
+ViT；2D-RoPE + 窗口注意力</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025.06</td>
+<td style="text-align: left;">GUI-Actor（Microsoft）[58]</td>
+<td style="text-align: left;"><strong>不输出坐标</strong>：用一个
+<code>&lt;ACTOR&gt;</code> token 对所有视觉补丁 token
+做注意力，直接选出动作区域；再用验证器挑最可信的候选</td>
+<td style="text-align: left;">论文指出的问题：屏幕坐标是稠密的，而 ViT
+特征只有补丁级粒度，两者不匹配</td>
+</tr>
+</tbody>
+</table>
+<p><strong>一个视觉 token 对应多少像素？</strong>（以 Qwen2-VL / 2.5-VL
+为例）ViT 按 14 像素切补丁，之后相邻 2×2 个补丁合成一个送进 LLM 的
+token：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">每个 LLM 视觉 token 覆盖</mtext><mspace width="0.222em"></mspace><mo stretchy="false" form="prefix">(</mo><mn>14</mn><mo>×</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>×</mo><mo stretchy="false" form="prefix">(</mo><mn>14</mn><mo>×</mo><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo>=</mo><mn>28</mn><mo>×</mo><mn>28</mn><mspace width="0.222em"></mspace><mtext mathvariant="normal">像素</mtext></mrow><annotation encoding="application/x-tex">
+\text{每个 LLM 视觉 token 覆盖}\ (14\times2)\times(14\times2)=28\times28\ \text{像素}
+</annotation></semantics></math></p>
+<p>所以 Qwen2.5-VL 要求长宽是 28 的倍数——<strong>坐标系和视觉 token
+网格是对齐的</strong>。一张 1920×1080 的截图大约变成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>69</mn><mo>×</mo><mn>39</mn><mo>≈</mo><mn>2</mn><mo>,</mo><mn>700</mn></mrow><annotation encoding="application/x-tex">69\times39\approx2{,}700</annotation></semantics></math>
+个视觉 token（按 28
+的倍数取整，实际取整规则以实现为准）。而一个按钮可能只有十几像素宽：模型输出的绝对坐标必须精确到<strong>一个
+token 内部</strong>的位置，这正是「从 token 里还原像素」最难的地方。</p>
+<p><strong>谁开始做的？</strong> 分三件事说：</p>
+<ol type="1">
+<li><strong>坐标当 token 输出</strong>：源头是
+Pix2Seq（2021，Google）。OFA（2022）把它带进统一的多模态 seq2seq
+模型，其作者 Peng Wang、An Yang、Junyang Lin、Shuai Bai、Jingren Zhou
+后来都是 Qwen 的核心作者——<strong>Qwen 系列的 grounding 可以一路追到
+OFA</strong>。</li>
+<li><strong>编码器侧保留原生分辨率和位置</strong>：NaViT（2023，Google）提出原生分辨率
+ViT；Qwen2-VL 把 ViT 的绝对位置编码换成 2D-RoPE，并在 LLM 里用
+M-RoPE。</li>
+<li><strong>把坐标系和编码器像素网格绑在一起</strong>：Qwen2.5-VL
+改用绝对坐标 +
+原生分辨率，是目前看到的最明确的「输出和编码器协同设计」。GUI-Actor
+则反过来，质疑「用文本写坐标」本身，改成直接在补丁上做注意力选择。</li>
+</ol>
+<p>Claude
+的「数像素」没有公开架构，只能从效果上看到它解决了同一个问题。</p>
+<div class="key">
+<p><strong>一句话</strong>：「输准像素」不是单纯的输出格式问题。坐标从量化
+token（Pix2Seq、OFA、Kosmos-2）走到纯文本数字（Shikra、Qwen-VL），编码器从固定分辨率
++ 绝对位置编码走到原生分辨率 + 2D-RoPE（NaViT、Qwen2-VL），两者在
+Qwen2.5-VL 的「绝对坐标 + 28 像素对齐的 token 网格」上合流；GUI-Actor
+则尝试干脆不写坐标。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>Kosmos-2 的一个位置 bin 是多少像素？它和补丁大小是什么关系？</li>
+<li>Qwen2.5-VL 为什么要求输入长宽是 28
+的倍数？这和它改用绝对坐标有什么关系？</li>
+<li>GUI-Actor 认为「用文本写坐标」有什么根本问题？它怎么绕开？</li>
+</ol>
+</div>
+</section>
+<section id="从视觉-token-读出-token-内部的位置" class="level3">
+<h3>2. 从视觉 token 读出 token 内部的位置</h3>
+<ul>
+<li><strong>Seg2Click（2026.10）</strong>[59]：直接点名这个瓶颈——一个视觉
+token
+的覆盖区域可能同时包含目标、相邻控件和背景，却只得到一个分数；对分数做插值能提高输出分辨率，但<strong>不会在
+token 内部产生独立的预测</strong>。做法：用一个以指令为条件的
+pixel-shuffle
+解码器，融合视觉特征和语言模型特征，<strong>在处理后的截图分辨率上</strong>输出「可点击区域」掩码，用标注框监督；最终点击取掩码最大连通区域的质心。Seg2Click-9B：ScreenSpot
+92.06、ScreenSpot-v2 94.10、ScreenSpot-Pro
+55.22，同底座下优于文本坐标和补丁打分两种做法。</li>
+<li><strong>Phi-Ground（Microsoft，2025.07）</strong>[60]从输出端做了系统实验：把坐标切成
+1,000 个区间、每个区间一个新 token——大量未训练的新 token
+让模型崩溃；给数字 token
+加标签平滑（让「5」附近的「4」「6」也得一点分，近似回归损失）、按百位 /
+十位 / 个位加权——小数据时有点用，batch
+2048、百万级样本后没有效果；最终用「相对坐标 ×1000 的纯文本 +
+普通交叉熵」。另一个发现：<strong>先输入文字再输入图像</strong>比反过来好
+2–4 个点——因果掩码下，后输入的图像 token
+才能「看到」指令，图像特征因此是带着任务去建模的。</li>
+<li><strong>Kimi-VL（2025.04）</strong>[61]：MoonViT（400M）按原生分辨率输入，沿用
+NaViT 的打包方式，ScreenSpot-Pro
+34.5；技术报告里没有看到专门研究补丁内定位的实验。</li>
+</ul>
+</section>
+<section id="怎样逼模型把语言落到像素上grounding-监督的通用做法"
+class="level3">
+<h3>3. 怎样逼模型把语言落到像素上：grounding 监督的通用做法</h3>
+<p><strong>问题</strong>：输入无损只说明信息在 token
+里，不说明模型会用。VQA、图像描述这类目标只考整体语义——答对「图里有几只猫」不需要指出猫在哪，模型没有压力把一句话归因到具体的
+token、具体的像素（DeCo 说的「双重抽象」就是这种情况，见第四章第 4
+节）。要让模型关注像素，监督里必须有<strong>位置</strong>。按监督放在哪一层，有五类做法：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>层</strong></th>
+<th style="text-align: left;"><strong>做法</strong></th>
+<th style="text-align: left;"><strong>代表工作</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">视觉编码器预训练</td>
+<td style="text-align: left;">让编码器的特征能读出框</td>
+<td
+style="text-align: left;">GLIP（Microsoft，2021.12）：把检测和短语定位统一成一个预训练任务，27M
+条定位数据，其中 3M 人工标注、24M
+是网上图文对用自训练生成的伪框[62]；LocCa（Google，2024.03）：让描述器从图像直接「读出」框坐标和区域描述，定位类下游任务明显好于普通描述器，整体任务持平[63]，后来并入
+SigLIP 2；PE-spatial 蒸馏 SAM 的掩码</td>
+</tr>
+<tr>
+<td style="text-align: left;">VLM 预训练数据</td>
+<td style="text-align: left;">文本里夹坐标</td>
+<td style="text-align: left;">Kosmos-2 的
+GrIT：大规模「文字片段—框」对，<code>[文字](框)</code> 格式[3]；Qwen-VL
+的「图像—描述—框」三元组[5]；Qwen2.5-VL
+用绝对坐标的框和点做定位数据[18]；Molmo 人工采集的 2D pointing
+数据[16]；GUI 上的 SeeClick / OS-Atlas / UGround（见 CUA 笔记）</td>
+</tr>
+<tr>
+<td style="text-align: left;">像素级输出</td>
+<td style="text-align: left;">回答里直接带掩码</td>
+<td
+style="text-align: left;">GLaMM（2023.11）：生成的回答和对应物体的分割掩码交织在一起[64]；GUI
+上的 Seg2Click</td>
+</tr>
+<tr>
+<td style="text-align: left;">强化学习</td>
+<td style="text-align: left;">可由规则判对的空间奖励</td>
+<td style="text-align: left;">GUI-R1 / GUI-G1 / GUI-G²（见 CUA
+笔记第六章）；GroundingPI（2026.09）：4B
+的通用定位模型，点和框都量化成共享词表里的坐标，训练是「多模态 +
+空间预训练 → SFT → GRPO」；34 个定位基准平均 73.68%，高于 GPT-6 Astra 的
+71.54%[65]</td>
+</tr>
+<tr>
+<td style="text-align: left;">推理时</td>
+<td style="text-align: left;">把坐标写进思维链</td>
+<td style="text-align: left;">OpenAI
+o3（2025-04-16）：图像进入思维链，可以在推理中旋转、放大、裁剪图像[66]；DeepSeek
+的 Thinking with Visual Primitives（见下）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>DeepSeek「Thinking with Visual Primitives」</strong></p>
+<p>这篇论文 2026 年 4 月底在 GitHub
+发布，约一天后被撤下，原地址已失效，官方没有说明原因；<strong>本笔记没有读到原文</strong>，以下来自两篇二手分析[67][68]，其作者都声明没有复现结果。</p>
+<ul>
+<li><strong>底座</strong>：DeepSeek-V4-Flash（MoE）+
+DeepSeek-ViT；没有放出权重。</li>
+<li><strong>区分两种失败</strong>：<strong>感知缺口</strong>（Perception
+Gap）——东西根本没看到；<strong>指代缺口</strong>（Reference
+Gap）——看到了，但在长推理里用语言描述它时丢了身份，比如数人时数到后面忘了谁已经数过、「后面那个杯子」在拥挤场景里指代不清。</li>
+<li><strong>做法</strong>：把框和点当成「最小的思考单元」，在推理过程中和文字交替输出——框是物体的工作记忆，点序列是路径（如迷宫）的工作记忆。中间输出的框和点可以用规则判对错，所以能直接做
+RL。</li>
+<li><strong>局限</strong>（据二手报道）：需要显式的触发词才会启用；二手分析指出论文没有单独消融「视觉基元本身贡献了多少」。</li>
+</ul>
+<p><strong>和「输准像素」是什么关系</strong>：TVP
+解决的是<strong>指代缺口</strong>，在推理层面——模型已经能定位，要让它在长推理中一直「抓住」那个位置；前面几节讨论的是<strong>感知和定位精度</strong>，在编码器和输出层面。两者是上下游：TVP
+依赖模型先能输出准确的框和点（也就是上表前四类监督的成果）；反过来，它把框和点放进推理链，又给
+RL
+提供了更多可以判对错的中间空间监督。同样的「视觉基元」思路也出现在机器人动作模型里：AVP（2026.05）让
+VLM 先输出视觉基元 token，再由动作专家据此生成动作[69]。</p>
+<div class="key">
+<p><strong>一句话</strong>：只考整体语义的目标不会逼模型关注像素；要让它关注，就得在某一层放进位置监督——编码器特征读出框（GLIP、LocCa）、预训练文本里夹坐标（Kosmos-2、Qwen、Molmo）、输出掩码（GLaMM）、可判对错的空间奖励（GUI-G²、GroundingPI），或者在推理链里写坐标（o3、DeepSeek
+TVP）。TVP
+处理的是「看到之后在长推理里别丢」，和定位精度是上下游关系。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>为什么只用 VQA
+和图像描述数据训练，模型没有动力把答案归因到具体像素？</li>
+<li>GLIP 的 24M 条伪框数据是怎么来的？</li>
+<li>DeepSeek TVP
+区分的「感知缺口」和「指代缺口」分别是什么？它主要解决哪一个？</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="附录人与组谱系" class="level2">
+<h2>附录：人与组谱系</h2>
+<p>机构取自论文首页署名；人名用论文英文署名。CUA 相关的组（OSU、CMU、HKU
+XLang、字节 Seed 等）见 CUA 笔记附录。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>组 / 机构</strong></th>
+<th style="text-align: left;"><strong>核心人物（论文署名）</strong></th>
+<th style="text-align: left;"><strong>工作（时间）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Apple</td>
+<td style="text-align: left;">Haoxuan You、Zhe Gan、Yinfei Yang</td>
+<td style="text-align: left;">Ferret（2023.10）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Google Brain Zürich → Google DeepMind</td>
+<td style="text-align: left;">Lucas Beyer、Xiaohua Zhai、Alexander
+Kolesnikov、Andreas Steiner、Neil Houlsby</td>
+<td style="text-align: left;">BiT（2019.12）→ ViT → Scaling ViT → LiT →
+SigLIP（2023.03）→ PaLI-3 → PaliGemma（2024.07）→ SigLIP
+2（2025.02）</td>
+</tr>
+<tr>
+<td style="text-align: left;">DeepMind</td>
+<td style="text-align: left;">Jean-Baptiste Alayrac、Andrew
+Zisserman、Karen Simonyan</td>
+<td style="text-align: left;">Flamingo（2022.04）</td>
+</tr>
+<tr>
+<td style="text-align: left;">NVIDIA + MIT（Song Han）</td>
+<td style="text-align: left;">Ji Lin、Hongxu Yin、Jan Kautz</td>
+<td style="text-align: left;">VILA（2023.12）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Apple</td>
+<td style="text-align: left;">Brandon McKinzie、Zhe Gan、Yinfei
+Yang</td>
+<td style="text-align: left;">MM1（2024.03）；与 Ferret / Ferret-UI
+同一圈（Zhe Gan、Yinfei Yang）</td>
+</tr>
+<tr>
+<td style="text-align: left;">AI2（Ali Farhadi、Aniruddha
+Kembhavi、Ranjay Krishna）</td>
+<td style="text-align: left;">Matt Deitke、Christopher Clark</td>
+<td style="text-align: left;">Molmo / PixMo（2024.09）→
+Molmo2（2026.01）</td>
+</tr>
+<tr>
+<td style="text-align: left;">上海 AI Lab 等（Jifeng Dai、Yu Qiao）</td>
+<td style="text-align: left;">Zhe Chen、Weiyun Wang、Wenhai Wang</td>
+<td style="text-align: left;">InternVL（2023.12）→ InternVL3（2025.04）→
+InternVL3.5（2025.08）</td>
+</tr>
+<tr>
+<td style="text-align: left;">MSRA（Furu Wei）</td>
+<td style="text-align: left;">Li Dong、Shaohan Huang、Yiheng Xu</td>
+<td
+style="text-align: left;">MarkupLM（2021.10）、BEiT（2021.06）、Kosmos-1（2023.02）、Kosmos-2（2023.06）</td>
+</tr>
+<tr>
+<td style="text-align: left;">百度（待核）</td>
+<td style="text-align: left;">Haifeng Wang、Hua Wu</td>
+<td style="text-align: left;">ERNIE 5.0（2026.02）</td>
+</tr>
+<tr>
+<td style="text-align: left;">LLaVA-OneVision-2 团队（含 Ziwei
+Liu）</td>
+<td style="text-align: left;">Xiang An、Yin Xie、Jiankang Deng</td>
+<td style="text-align: left;">LLaVA-OneVision-2（2026.05）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Microsoft Research Redmond（Jianfeng
+Gao）</td>
+<td style="text-align: left;">Chunyuan Li、Jianwei Yang、Hao Zhang、Feng
+Li</td>
+<td style="text-align: left;">SoM（2023.10）；Chunyuan Li 同时是 LLaVA
+共同作者</td>
+</tr>
+<tr>
+<td style="text-align: left;">UW–Madison（Yong Jae Lee）</td>
+<td style="text-align: left;">Haotian Liu（+ Chunyuan Li）</td>
+<td style="text-align: left;">LLaVA（2023.04）→ LLaVA-1.5（2023.10）→
+LLaVA-NeXT（2024.01，博客）</td>
+</tr>
+<tr>
+<td style="text-align: left;">ByteDance + NTU S-Lab（Ziwei Liu）</td>
+<td style="text-align: left;">Bo Li、Yuanhan Zhang、Chunyuan Li、Feng
+Li、Hao Zhang</td>
+<td style="text-align: left;">LLaVA-OneVision（2024.08）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Alibaba Qwen</td>
+<td style="text-align: left;">Jinze Bai、Shuai Bai、Junyang Lin、Jingren
+Zhou</td>
+<td style="text-align: left;">OFA（2022.02，Peng Wang、An Yang、Junyang
+Lin、Shuai Bai、Jingren Zhou 署名）→ Qwen-VL（2023.08）→
+Qwen2-VL（2024.09）→ Qwen2.5-VL（2025.02）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Alibaba X-PLUG（+ 北京交通大学 Jitao
+Sang）</td>
+<td style="text-align: left;">Haiyang Xu、Jiabo Ye、Ming Yan、Junyang
+Wang</td>
+<td style="text-align: left;">mPLUG-Owl（2023.04）→
+Mobile-Agent（2024.01）</td>
+</tr>
+<tr>
+<td style="text-align: left;">清华 + 智谱（Jie Tang）</td>
+<td style="text-align: left;">Wenyi Hong、Weihan Wang、Ming Ding、Yuxiao
+Dong</td>
+<td style="text-align: left;">CogVLM（2023.11）→
+CogAgent（2023.12）</td>
+</tr>
+<tr>
+<td style="text-align: left;">SenseTime + 北航</td>
+<td style="text-align: left;">Keqin Chen、Zhao Zhang</td>
+<td style="text-align: left;">Shikra（2023.06）</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Salesforce Research / Salesforce
+AI Research</strong></td>
+<td style="text-align: left;">Junnan Li、Dongxu Li、Steven Hoi、Caiming
+Xiong、Silvio Savarese</td>
+<td style="text-align: left;">ALBEF（2021.07）[70] → BLIP（2022.01）[71]
+→ BLIP-2（2023.01，Q-Former）[48] →
+InstructBLIP（2023.05，与港科大等合作）[72] → xGen-MM /
+BLIP-3（2024.08）[73]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>MSRA（Furu Wei）</strong></td>
+<td style="text-align: left;">Yiheng Xu、Lei Cui、Li Dong、Shaohan
+Huang、Tengchao Lv、Yupan Huang</td>
+<td style="text-align: left;">LayoutLM（2019.12，文本 + 版面预训练，一作
+Yiheng Xu）[74] → LayoutLMv3（2022.04）[75] → MarkupLM（2021.10，HTML）→
+BEiT（2021.06）→ BEiT-3（2022.08，「把图像当外语」）[76] →
+Kosmos-1（2023.02）→ Kosmos-2（2023.06，位置 token）→
+Kosmos-2.5（2023.09，文档读写）[77]</td>
+</tr>
+</tbody>
+</table>
+<p><strong>两条线的特点与连线</strong></p>
+<ul>
+<li><strong>Salesforce 的 BLIP 线</strong>走的是「冻结 / 复用强模型 +
+轻量桥接」：ALBEF 先对齐再融合，BLIP 自举清洗网络图文数据，BLIP-2 用
+Q-Former 做有意的信息瓶颈（第四章第 4 节），InstructBLIP 加指令微调；到
+BLIP-3 已是另一批作者（Le Xue、Ran Xu 等）。<strong>Caiming
+Xiong、Silvio Savarese 同时署名 OSWorld、Aguvis、Jedi、CUA-Gym 等 HKU
+XLang 的工作</strong>——Salesforce 是 XLang 在 2023–2025
+年的主要合作方（见 CUA 笔记附录）。</li>
+<li><strong>MSRA Furu Wei 组</strong>走的是「读结构 / 文档版面」：从
+LayoutLM 的文本 + 版面，到 MarkupLM 的 HTML，再到 BEiT
+系列的掩码图像建模和 Kosmos 系列的多模态 LLM（Kosmos-2 的位置 token 是
+grounding 输出格式的早期做法，第五章第 1 节）。<strong>Yiheng
+Xu</strong> 是 LayoutLM 一作、MarkupLM 二作；HKU XLang 的
+Aguvis、Lemur、AgentTrek 一作也叫 Yiheng Xu，是否同一人待核。</li>
+<li><strong>Chunyuan
+Li</strong>：LLaVA、LLaVA-1.5、SoM、LLaVA-NeXT、LLaVA-OneVision
+都署名，横跨 Microsoft Research 与 ByteDance。</li>
+<li><strong>Zhe Gan、Yinfei Yang</strong>（Apple）：Ferret → Ferret-UI →
+MM1。</li>
+</ul>
+<p><strong>参考资料</strong></p>
+<p>[1] Lee et al.：<a
+href="https://arxiv.org/abs/2210.03347">Pix2Struct: Screenshot Parsing
+as Pretraining for Visual Language Understanding</a></p>
+<p>[2] Liu et al.：<a href="https://arxiv.org/abs/2304.08485">Visual
+Instruction Tuning</a>（LLaVA）</p>
+<p>[3] Peng et al.：<a href="https://arxiv.org/abs/2306.14824">Kosmos-2:
+Grounding Multimodal Large Language Models to the World</a></p>
+<p>[4] Chen et al.：<a href="https://arxiv.org/abs/2306.15195">Shikra:
+Unleashing Multimodal LLM’s Referential Dialogue Magic</a></p>
+<p>[5] Bai et al.：<a href="https://arxiv.org/abs/2308.12966">Qwen-VL: A
+Versatile Vision-Language Model for Understanding, Localization, Text
+Reading, and Beyond</a></p>
+<p>[6] Liu et al.：<a href="https://arxiv.org/abs/2310.03744">Improved
+Baselines with Visual Instruction Tuning</a>（LLaVA-1.5）</p>
+<p>[7] You et al.：<a href="https://arxiv.org/abs/2310.07704">Ferret:
+Refer and Ground Anything Anywhere at Any Granularity</a></p>
+<p>[8] Hong et al.：<a href="https://arxiv.org/abs/2312.08914">CogAgent:
+A Visual Language Model for GUI Agents</a></p>
+<p>[9] Yang et al.：<a
+href="https://arxiv.org/abs/2310.11441">Set-of-Mark Prompting Unleashes
+Extraordinary Visual Grounding in GPT-4V</a></p>
+<p>[10] Liu et al.：<a
+href="https://llava-vl.github.io/blog/2024-01-30-llava-next/">LLaVA-NeXT:
+Improved reasoning, OCR, and world knowledge</a>（2024-01-30）</p>
+<p>[11] Li et al.：<a
+href="https://arxiv.org/abs/2408.03326">LLaVA-OneVision: Easy Visual
+Task Transfer</a></p>
+<p>[12] Wang et al.：<a
+href="https://arxiv.org/abs/2401.16158">Mobile-Agent: Autonomous
+Multi-Modal Mobile Device Agent with Visual Perception</a></p>
+<p>[13] Alayrac et al.：<a
+href="https://arxiv.org/abs/2204.14198">Flamingo: a Visual Language
+Model for Few-Shot Learning</a></p>
+<p>[14] Lin et al.：<a href="https://arxiv.org/abs/2312.07533">VILA: On
+Pre-training for Visual Language Models</a></p>
+<p>[15] McKinzie et al.：<a href="https://arxiv.org/abs/2403.09611">MM1:
+Methods, Analysis &amp; Insights from Multimodal LLM
+Pre-training</a></p>
+<p>[16] Deitke et al.：<a href="https://arxiv.org/abs/2409.17146">Molmo
+and PixMo: Open Weights and Open Data for State-of-the-Art
+Vision-Language Models</a></p>
+<p>[17] Wang et al.：<a
+href="https://arxiv.org/abs/2409.12191">Qwen2-VL: Enhancing
+Vision-Language Model’s Perception of the World at Any
+Resolution</a></p>
+<p>[18] Bai et al.：<a
+href="https://arxiv.org/abs/2502.13923">Qwen2.5-VL Technical
+Report</a>；博客 <a
+href="https://qwenlm.github.io/blog/qwen2.5-vl/">Qwen2.5
+VL</a>（2025-01-26）</p>
+<p>[19] Bai et al.：<a href="https://arxiv.org/abs/2511.21631">Qwen3-VL
+Technical Report</a></p>
+<p>[20] Zhu et al.：<a
+href="https://arxiv.org/abs/2504.10479">InternVL3: Exploring Advanced
+Training and Test-Time Recipes for Open-Source Multimodal Models</a></p>
+<p>[21] Wang et al.：<a
+href="https://arxiv.org/abs/2508.18265">InternVL3.5: Advancing
+Open-Source Multimodal Models in Versatility, Reasoning, and
+Efficiency</a></p>
+<p>[22] Wang et al.：<a href="https://arxiv.org/abs/2602.04705">ERNIE
+5.0 Technical Report</a></p>
+<p>[23] Clark et al.：<a href="https://arxiv.org/abs/2601.10611">Molmo2:
+Open Weights and Data for Vision-Language Models with Video
+Understanding and Grounding</a></p>
+<p>[24] An et al.：<a
+href="https://arxiv.org/abs/2605.25979">LLaVA-OneVision-2: Towards
+Next-Generation Perceptual Intelligence</a></p>
+<p>[25] Furu Wei 个人主页：<a
+href="https://thegenerality.com">thegenerality.com</a></p>
+<p>[26] Huang et al.：<a
+href="https://arxiv.org/abs/2302.14045">Language Is Not All You Need:
+Aligning Perception with Language Models</a>（Kosmos-1）</p>
+<p>[27] Bao et al.：<a href="https://arxiv.org/abs/2106.08254">BEiT:
+BERT Pre-Training of Image Transformers</a></p>
+<p>[28] Radford et al.：<a
+href="https://arxiv.org/abs/2103.00020">Learning Transferable Visual
+Models From Natural Language Supervision</a>（CLIP）</p>
+<p>[29] Sun et al.：<a href="https://arxiv.org/abs/2303.15389">EVA-CLIP:
+Improved Training Techniques for CLIP at Scale</a></p>
+<p>[30] Zhai et al.：<a href="https://arxiv.org/abs/2303.15343">Sigmoid
+Loss for Language Image Pre-Training</a>（SigLIP）</p>
+<p>[31] Chen et al.：<a
+href="https://arxiv.org/abs/2312.14238">InternVL: Scaling up Vision
+Foundation Models and Aligning for Generic Visual-Linguistic
+Tasks</a></p>
+<p>[32] Kolesnikov et al.：<a
+href="https://arxiv.org/abs/1912.11370">Big Transfer (BiT): General
+Visual Representation Learning</a></p>
+<p>[33] Dosovitskiy et al.：<a
+href="https://arxiv.org/abs/2010.11929">An Image is Worth 16x16 Words:
+Transformers for Image Recognition at Scale</a>（ViT）</p>
+<p>[34] Zhai et al.：<a href="https://arxiv.org/abs/2106.04560">Scaling
+Vision Transformers</a></p>
+<p>[35] Zhai et al.：<a href="https://arxiv.org/abs/2111.07991">LiT:
+Zero-Shot Transfer with Locked-image text Tuning</a></p>
+<p>[36] Chen et al.：<a href="https://arxiv.org/abs/2310.09199">PaLI-3
+Vision Language Models: Smaller, Faster, Stronger</a></p>
+<p>[37] Beyer et al.：<a
+href="https://arxiv.org/abs/2407.07726">PaliGemma: A versatile 3B VLM
+for transfer</a></p>
+<p>[38] Tschannen et al.：<a
+href="https://arxiv.org/abs/2502.14786">SigLIP 2: Multilingual
+Vision-Language Encoders with Improved Semantic Understanding,
+Localization, and Dense Features</a></p>
+<p>[39] Purshow Notes：<a
+href="https://github.com/Purshow/Purshow_Notes/tree/main/Vision_Encoder">视觉编码器架构与多模态训练对比</a>（2026-11
+查看，二手整理）</p>
+<p>[40] Purshow Notes：<a
+href="https://github.com/Purshow/Purshow_Notes/tree/main/Encoder-Free">从
+Infra 角度看，为什么去掉 Encoder 更好</a>（2026-11 查看）</p>
+<p>[41] Shi et al.：<a href="https://arxiv.org/abs/1609.05158">Real-Time
+Single Image and Video Super-Resolution Using an Efficient Sub-Pixel
+Convolutional Neural Network</a>（ESPCN，pixel shuffle）</p>
+<p>[42] Li et al.：<a href="https://arxiv.org/abs/2311.06607">Monkey:
+Image Resolution and Text Label Are Important Things for Large
+Multi-modal Models</a></p>
+<p>[43] You et al.：<a
+href="https://arxiv.org/abs/2404.05719">Ferret-UI: Grounded Mobile UI
+Understanding with Multimodal LLMs</a></p>
+<p>[44] Zheng et al.：<a
+href="https://arxiv.org/abs/2510.11690">Diffusion Transformers with
+Representation Autoencoders</a>（RAE，§3）</p>
+<p>[45] Rombach et al.：<a
+href="https://arxiv.org/abs/2112.10752">High-Resolution Image Synthesis
+with Latent Diffusion Models</a>（LDM）</p>
+<p>[46] Purshow Notes：<a
+href="https://github.com/Purshow/Purshow_Notes/tree/main/Video_VAE">视频生成模型
+VAE</a>（2026-11 查看，二手整理）</p>
+<p>[47] Fang et al.：<a href="https://arxiv.org/abs/2309.17425">Data
+Filtering Networks</a>（DFN）</p>
+<p>[48] Li et al.：<a href="https://arxiv.org/abs/2301.12597">BLIP-2:
+Bootstrapping Language-Image Pre-training with Frozen Image Encoders and
+Large Language Models</a>（§3.1）</p>
+<p>[49] Cha et al.：<a href="https://arxiv.org/abs/2312.06742">Honeybee:
+Locality-enhanced Projector for Multimodal LLM</a></p>
+<p>[50] Yao et al.：<a href="https://arxiv.org/abs/2405.20985">DeCo:
+Decoupling Token Compression from Semantic Abstraction in Multimodal
+Large Language Models</a></p>
+<p>[51] Chen et al.：<a href="https://arxiv.org/abs/2403.06764">An Image
+is Worth 1/2 Tokens After Layer 2: Plug-and-Play Inference Acceleration
+for Large Vision-Language Models</a>（FastV）</p>
+<p>[52] Chen et al.：<a href="https://arxiv.org/abs/2109.10852">Pix2seq:
+A Language Modeling Framework for Object Detection</a></p>
+<p>[53] Wang et al.：<a href="https://arxiv.org/abs/2202.03052">OFA:
+Unifying Architectures, Tasks, and Modalities Through a Simple
+Sequence-to-Sequence Learning Framework</a></p>
+<p>[54] Dehghani et al.：<a
+href="https://arxiv.org/abs/2307.06304">Patch n’ Pack: NaViT, a Vision
+Transformer for any Aspect Ratio and Resolution</a></p>
+<p>[55] Cheng et al.：<a
+href="https://arxiv.org/abs/2401.10935">SeeClick: Harnessing GUI
+Grounding for Advanced Visual GUI Agents</a></p>
+<p>[56] Anthropic：<a
+href="https://www.anthropic.com/news/developing-computer-use">Developing
+a computer use model</a>（2024-10-22）</p>
+<p>[57] Qin et al.：<a href="https://arxiv.org/abs/2501.12326">UI-TARS:
+Pioneering Automated GUI Interaction with Native Agents</a></p>
+<p>[58] Wu et al.：<a href="https://arxiv.org/abs/2506.03143">GUI-Actor:
+Coordinate-Free Visual Grounding for GUI Agents</a></p>
+<p>[59] Wang &amp; Huang：<a
+href="https://arxiv.org/abs/2610.16234">Seg2Click: Learning Pixel-Level
+Action Masks for GUI Visual Grounding</a></p>
+<p>[60] Zhang et al.：<a
+href="https://arxiv.org/abs/2507.23779">Phi-Ground Tech Report:
+Advancing Perception in GUI Grounding</a></p>
+<p>[61] Kimi Team：<a href="https://arxiv.org/abs/2504.07491">Kimi-VL
+Technical Report</a></p>
+<p>[62] Li et al.：<a href="https://arxiv.org/abs/2112.03857">Grounded
+Language-Image Pre-training</a>（GLIP）</p>
+<p>[63] Wan et al.：<a href="https://arxiv.org/abs/2403.19596">LocCa:
+Visual Pretraining with Location-aware Captioners</a></p>
+<p>[64] Rasheed et al.：<a
+href="https://arxiv.org/abs/2311.03356">GLaMM: Pixel Grounding Large
+Multimodal Model</a></p>
+<p>[65] Yu et al.：<a
+href="https://arxiv.org/abs/2609.39601">GroundingPI: A Grounding
+Foundation Model towards Physical Intelligence with Visual
+Primitives</a></p>
+<p>[66] OpenAI：<a
+href="https://openai.com/index/introducing-o3-and-o4-mini/">Introducing
+OpenAI o3 and o4-mini</a>（2025-04-16）</p>
+<p>[67] Nagaonkar &amp; Trivedi（VideoDB）：<a
+href="https://labs.videodb.io/research/deepseek-visual-primitives-reference-gap">DeepSeek’s
+visual primitives and the missing layer</a>（2026-07-13，二手分析）</p>
+<p>[68] Joche Ojeda：<a
+href="https://www.jocheojeda.com/2026/06/24/deepseek-v4-vision-thinking-with-visual-primitives/">The
+Vision Model That Wasn’t There: DeepSeek V4, a Vanished Paper, and a
+Recipe You Can Use Today</a>（2026-06-24，二手分析）</p>
+<p>[69] Guo et al.：<a href="https://arxiv.org/abs/2605.22183">Action
+with Visual Primitives</a>（AVP）</p>
+<p>[70] Li et al.：<a href="https://arxiv.org/abs/2107.07651">Align
+before Fuse: Vision and Language Representation Learning with Momentum
+Distillation</a>（ALBEF）</p>
+<p>[71] Li et al.：<a href="https://arxiv.org/abs/2201.12086">BLIP:
+Bootstrapping Language-Image Pre-training for Unified Vision-Language
+Understanding and Generation</a></p>
+<p>[72] Dai et al.：<a
+href="https://arxiv.org/abs/2305.06500">InstructBLIP: Towards
+General-purpose Vision-Language Models with Instruction Tuning</a></p>
+<p>[73] Xue et al.：<a href="https://arxiv.org/abs/2408.08872">xGen-MM
+(BLIP-3): A Family of Open Large Multimodal Models</a></p>
+<p>[74] Xu et al.：<a href="https://arxiv.org/abs/1912.13318">LayoutLM:
+Pre-training of Text and Layout for Document Image Understanding</a></p>
+<p>[75] Huang et al.：<a
+href="https://arxiv.org/abs/2204.08387">LayoutLMv3: Pre-training for
+Document AI with Unified Text and Image Masking</a></p>
+<p>[76] Wang et al.：<a href="https://arxiv.org/abs/2208.10442">Image as
+a Foreign Language: BEiT Pretraining for All Vision and Vision-Language
+Tasks</a>（BEiT-3）</p>
+<p>[77] Lv et al.：<a
+href="https://arxiv.org/abs/2309.11419">KOSMOS-2.5: A Multimodal
+Literate Model</a></p>
+</section>
+    <div class="foot">由 labs/learning-notes/build.sh 从 Markdown 生成。</div>
+  </article>
+</div>
+
+<script>
+(() => {
+  const root=document.documentElement, btn=document.getElementById("themebtn");
+  const sysDark=()=>window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches;
+  try{ const s=localStorage.getItem("ynotes-theme"); if(s) root.dataset.theme=s; }catch(e){}
+  btn.onclick=()=>{ const cur=root.dataset.theme||(sysDark()?"dark":"light"); const nx=cur==="dark"?"light":"dark"; root.dataset.theme=nx; try{ localStorage.setItem("ynotes-theme",nx); }catch(e){} };
+  const tb=document.getElementById("tocbtn"), toc=document.getElementById("toc");
+  tb.onclick=()=>{ const o=toc.classList.toggle("open"); tb.setAttribute("aria-expanded",String(o)); };
+  document.querySelectorAll(".prose table").forEach(t=>{ const w=document.createElement("div"); w.className="tbl"; t.parentNode.insertBefore(w,t); w.appendChild(t); });
+  const links=[...toc.querySelectorAll("a")], map=new Map(links.map(a=>[decodeURIComponent(a.hash.slice(1)),a]));
+  if("IntersectionObserver" in window){ const io=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting){ links.forEach(a=>a.classList.remove("on")); const a=map.get(e.target.id); if(a) a.classList.add("on"); } }); },{rootMargin:"-80px 0px -70% 0px"});
+    document.querySelectorAll(".prose h2[id],.prose h3[id]").forEach(h=>io.observe(h)); }
+})();
+</script>
+<script>/* Yuanbo's Notes — animation widgets (FastRUA stage style: black ground, one teal, greys, red only for loss).
+   Usage in Markdown:  ::: {.anim data-anim="patch"}  …fallback text…  :::
+   Each widget = a list of scenes drawn on one 960×540 canvas, with scene buttons, play/pause and optional actions. */
+(() => {
+  const C = { bg:"#000000", panel:"#0B0C0D", panel2:"#1D1F22", line:"#1F2124", line2:"#2A2D31",
+    text:"#F2F3F5", text2:"#B4B8BE", text3:"#7F858D", teal:"#17888C", tealhi:"#48B0B4", tealsoft:"#0E5B5F",
+    grey:"#50545A", grey2:"#383B40", red:"#E8596B" };
+  const SANS = '"IBM Plex Sans","PingFang SC","Noto Sans SC",system-ui,sans-serif';
+  const MONO = '"IBM Plex Mono",ui-monospace,Menlo,monospace';
+  const W = 960, H = 540;
+
+  // ---------- math helpers ----------
+  function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function gaussFn(R){ return () => { const u = 1 - R(), v = R(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }; }
+  function inverse(M){ const n=M.length, A=M.map((r,i)=>[...r,...Array.from({length:n},(_,j)=>i===j?1:0)]);
+    for(let c=0;c<n;c++){ let p=c; for(let r=c+1;r<n;r++) if(Math.abs(A[r][c])>Math.abs(A[p][c])) p=r; [A[c],A[p]]=[A[p],A[c]];
+      const d=A[c][c]; for(let j=0;j<2*n;j++) A[c][j]/=d;
+      for(let r=0;r<n;r++) if(r!==c){ const f=A[r][c]; for(let j=0;j<2*n;j++) A[r][j]-=f*A[c][j]; } }
+    return A.map(r=>r.slice(n)); }
+  const T = M => M[0].map((_,j)=>M.map(r=>r[j]));
+  const mm = (A,B) => A.map(r=>B[0].map((_,j)=>r.reduce((s,v,k)=>s+v*B[k][j],0)));
+  const mv = (M,x) => M.map(r=>r.reduce((s,w,j)=>s+w*x[j],0));
+  function pinv(Wm){ const d=Wm.length, n=Wm[0].length;   // Moore–Penrose for full-rank W
+    if(d>=n) return mm(inverse(mm(T(Wm),Wm)),T(Wm));
+    return mm(T(Wm),inverse(mm(Wm,T(Wm)))); }
+
+  // ---------- drawing helpers ----------
+  function mkCtx(g){
+    const text=(s,x,y,o={})=>{ const {size=15,color=C.text,mono=false,align="left",base="alphabetic",weight=400}=o;
+      g.fillStyle=color; g.textAlign=align; g.textBaseline=base; g.font=`${weight} ${size}px ${mono?MONO:SANS}`; g.fillText(s,x,y); };
+    const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+    const mix=(a,b,t)=>{ const A=hex(a),B=hex(b); return `rgb(${A.map((v,i)=>Math.round(v*(1-t)+B[i]*t)).join(",")})`; };
+    const signed=v=> v>=0 ? mix(C.panel2,C.tealhi,Math.min(1,v/1.4)) : mix(C.panel2,"#C9CDD2",Math.min(1,-v/1.4));
+    const gray=v=> mix("#050505",C.text,Math.max(0,Math.min(1,v)));
+    const grid=(x,y,cell,rows,cols,fn,o={})=>{ const {hl=null,hlColor=C.tealhi,gap=1}=o;
+      for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ g.fillStyle=fn(r,c); g.fillRect(x+c*cell,y+r*cell,cell-gap,cell-gap); }
+      g.strokeStyle=C.line2; g.lineWidth=1; g.strokeRect(x-0.5,y-0.5,cols*cell,rows*cell);
+      if(hl){ g.strokeStyle=hlColor; g.lineWidth=2; g.strokeRect(x+hl.c*cell-1.5,y+hl.r*cell-1.5,(hl.w||1)*cell+2,(hl.h||1)*cell+2); } };
+    const arrow=(x1,y1,x2,y2,color=C.text3)=>{ g.strokeStyle=color; g.fillStyle=color; g.lineWidth=1.5; g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke();
+      const a=Math.atan2(y2-y1,x2-x1); g.beginPath(); g.moveTo(x2,y2); g.lineTo(x2-8*Math.cos(a-0.45),y2-8*Math.sin(a-0.45)); g.lineTo(x2-8*Math.cos(a+0.45),y2-8*Math.sin(a+0.45)); g.closePath(); g.fill(); };
+    const label=(s,x,y,color=C.text3)=>text(s.toUpperCase?s:s,x,y,{size:12,color,mono:true});
+    const hbar=(x,y,w,h,frac,color)=>{ g.fillStyle=C.panel2; g.fillRect(x,y,w,h); g.fillStyle=color; g.fillRect(x,y,Math.max(0,Math.min(1,frac))*w,h); };
+    return {g,text,mix,signed,gray,grid,arrow,label,hbar,C};
+  }
+
+  // ---------- Stage ----------
+  function Stage(root, scenes, state={}){
+    root.innerHTML="";
+    const fig=document.createElement("figure"); fig.className="anim-fig";
+    const stage=document.createElement("div"); stage.className="anim-stage";
+    const cv=document.createElement("canvas"); cv.setAttribute("role","img");
+    stage.appendChild(cv); fig.appendChild(stage);
+    const bar=document.createElement("div"); bar.className="anim-bar";
+    const steps=document.createElement("div"); steps.className="anim-steps";
+    const acts=document.createElement("div"); acts.className="anim-acts";
+    const prev=btn("上一步"), play=btn("暂停"), next=btn("下一步");
+    bar.append(steps,acts,prev,play,next); fig.appendChild(bar);
+    const cap=document.createElement("figcaption"); fig.appendChild(cap); root.appendChild(fig);
+    function btn(s){ const b=document.createElement("button"); b.type="button"; b.textContent=s; return b; }
+    const dpr=Math.min(window.devicePixelRatio||1,2); cv.width=W*dpr; cv.height=H*dpr;
+    const g=cv.getContext("2d"); g.scale(dpr,dpr); const K=mkCtx(g);
+    let i=0, playing=!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches), t0=performance.now(), visible=true;
+    scenes.forEach((s,k)=>{ const b=btn(String(k+1)); b.setAttribute("aria-label",s.title); b.onclick=()=>go(k); steps.appendChild(b); });
+    function go(k){ i=(k+scenes.length)%scenes.length; t0=performance.now(); const s=scenes[i];
+      [...steps.children].forEach((b,j)=>b.setAttribute("aria-pressed",String(j===i)));
+      cap.innerHTML=`<b>${s.title}</b>${s.text}`; cv.setAttribute("aria-label",s.title);
+      acts.innerHTML=""; (s.actions||[]).forEach(a=>{ const b=btn(typeof a.label==="function"?a.label(state):a.label); b.onclick=()=>{ a.run(state); go(i); }; acts.appendChild(b); });
+      draw(); }
+    function draw(){ g.fillStyle=C.bg; g.fillRect(0,0,W,H); scenes[i].draw(K,state,(performance.now()-t0)/1000);
+      K.text(`${i+1} / ${scenes.length}`,W-20,28,{size:12,color:C.text3,mono:true,align:"right"}); }
+    prev.onclick=()=>go(i-1); next.onclick=()=>go(i+1);
+    const setPlay=p=>{ playing=p; play.textContent=p?"暂停":"播放"; play.setAttribute("aria-pressed",String(p)); };
+    play.onclick=()=>setPlay(!playing); setPlay(playing);
+    cv.addEventListener("click",e=>{ const s=scenes[i]; if(!s.onClick) return; const r=cv.getBoundingClientRect();
+      if(s.onClick((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,state)){ setPlay(false); draw(); } });
+    if("IntersectionObserver" in window) new IntersectionObserver(es=>{ visible=es[0].isIntersecting; }).observe(fig);
+    (function loop(){ if(playing&&visible&&scenes[i].animate) draw(); requestAnimationFrame(loop); })();
+    if(document.fonts&&document.fonts.ready) document.fonts.ready.then(draw);
+    go(0);
+  }
+
+  // =====================================================================
+  // 1. patch — how a pixel's position inside a patch survives patch embedding
+  // =====================================================================
+  function patchWidget(root){
+    const R=rng(7), G=gaussFn(R), P=4, N=16;
+    const Wm=Array.from({length:16},()=>Array.from({length:N},()=>G()*0.6));
+    const Wi=inverse(Wm); const PE=Array.from({length:4},()=>Array.from({length:16},()=>G()*0.45));
+    const st={dot:{r:1,c:2}, painted:null, caseB:false};
+    const path=[[1,2],[1,3],[2,3],[3,3],[3,2],[2,1],[1,1],[1,5],[2,6],[5,6],[6,2],[1,2]];
+    const IMG={x:40,y:100,cell:34};
+    const pidx=(r,c)=>(r>=4?2:0)+(c>=4?1:0);
+    const imgOf=(d)=>{ const m=Array.from({length:8},()=>Array(8).fill(0)); m[d.r][d.c]=1; return m; };
+    const patchOf=(pi,src)=>{ const R0=pi>=2?4:0,C0=pi%2?4:0,x=[]; for(let u=0;u<P;u++) for(let v=0;v<P;v++) x.push(src[R0+u][C0+v]); return x; };
+    function autoDot(t){ const k=Math.floor(t/0.9)%path.length; st.dot={r:path[k][0],c:path[k][1]}; }
+    function image(K,src,lab,showBox=true){ const {x,y,cell}=IMG;
+      K.grid(x,y,cell,8,8,(r,c)=>K.gray(src[r][c]));
+      K.g.strokeStyle=C.teal; K.g.lineWidth=1.5; K.g.strokeRect(x-1,y-1,8*cell+1,8*cell+1);
+      K.g.beginPath(); K.g.moveTo(x+4*cell-0.5,y); K.g.lineTo(x+4*cell-0.5,y+8*cell); K.g.moveTo(x,y+4*cell-0.5); K.g.lineTo(x+8*cell,y+4*cell-0.5); K.g.stroke();
+      [0,1,2,3].forEach(k=>K.label(`patch ${k}`,x+(k%2)*4*cell+6,y+(k>=2?4:0)*cell+16,C.teal));
+      if(showBox){ const pi=pidx(st.dot.r,st.dot.c),R0=pi>=2?4:0,C0=pi%2?4:0; K.g.strokeStyle=C.tealhi; K.g.lineWidth=2.5; K.g.strokeRect(x+C0*cell-2,y+R0*cell-2,4*cell+3,4*cell+3); }
+      K.label(lab,x,y-14); }
+    const click=(x,y)=>{ const c=Math.floor((x-IMG.x)/IMG.cell), r=Math.floor((y-IMG.y)/IMG.cell); if(r>=0&&r<8&&c>=0&&c<8){ st.dot={r,c}; st.manual=true; return true; } return false; };
+    const tick=t=>{ if(!st.manual) autoDot(t); };
+    Stage(root,[
+      { title:"切成 patch", text:"8×8 的小图切成 2×2 个 4×4 的 patch。亮点在图上移动，青色框是它所在的 patch。模型要定位它，需要两条信息：在哪个 patch，以及在 patch 里的哪个位置。点图上的格子可以手动放亮点。",
+        animate:true, onClick:click,
+        draw(K,_,t){ tick(t); image(K,imgOf(st.dot),"8×8 图像 · 2×2 个 patch"); const pi=pidx(st.dot.r,st.dot.c);
+          K.label("亮点",380,150); K.text(`图像第 ${st.dot.r} 行、第 ${st.dot.c} 列`,380,184,{size:22});
+          K.text(`= patch ${pi} 内的 (u, v) = (${st.dot.r%4}, ${st.dot.c%4})`,380,220,{size:22,color:C.tealhi});
+          K.text("① 在哪个 patch",400,300,{size:18,color:C.text2}); K.text("② 在 patch 里的哪个位置",400,334,{size:18,color:C.tealhi});
+          K.text("后面几步说明这两条信息分别由谁负责。",380,392,{size:15,color:C.text3}); } },
+      { title:"展平成向量", text:"4×4 的 patch 按行展平成 16 维向量 x，patch 内第 (u, v) 个像素落在第 j = 4u + v 位。真实 ViT 里，14×14 的 RGB patch 展平后是 588 维。",
+        animate:true, onClick:click,
+        draw(K,_,t){ tick(t); image(K,imgOf(st.dot),"图像"); const pi=pidx(st.dot.r,st.dot.c), x=patchOf(pi,imgOf(st.dot)), j=x.indexOf(1);
+          K.label(`patch ${pi}`,400,126); K.grid(400,136,40,4,4,(r,c)=>K.gray(x[r*4+c]),{hl:{r:Math.floor(j/4),c:j%4}});
+          K.arrow(568,216,612,216); K.label("展平",572,202);
+          K.label("x · 16 维",400,352); K.grid(400,362,33,1,16,(r,c)=>K.gray(x[c]),{hl:{r:0,c:j}});
+          for(let k=0;k<16;k++) K.text(String(k),400+k*33+16,412,{size:11,mono:true,color:k===j?C.tealhi:C.text3,align:"center"});
+          K.text(`j = 4u + v = 4·${Math.floor(j/4)} + ${j%4} = ${j}`,400,452,{size:20,mono:true,color:C.tealhi}); } },
+      { title:"乘 W：亮的像素选中 W 的一列", text:"patch 嵌入是线性投影 t = Wx + b。x 只有第 j 位是 1，Wx 正好是 W 的第 j 列。像素换位置，选中的就是另一列，token 整体都变——patch 内的位置被编码成「哪一列被激活」。青色为正，浅灰为负。",
+        animate:true,
+        draw(K,_,t){ tick(t); const pi=pidx(st.dot.r,st.dot.c), x=patchOf(pi,imgOf(st.dot)), j=x.indexOf(1), tok=mv(Wm,x);
+          K.label("x",40,92); K.grid(40,100,20,1,16,(r,c)=>K.gray(x[c]),{hl:{r:0,c:j}});
+          K.label("W · 16 × 16",40,164); K.grid(40,174,20,16,16,(r,c)=>K.signed(Wm[r][c]),{hl:{r:0,c:j,h:16}});
+          K.arrow(40+j*20+10,124,40+j*20+10,170,C.tealhi); K.text(`第 ${j} 列`,40+j*20+10,174+320+22,{size:13,color:C.tealhi,align:"center"});
+          K.arrow(384,334,500,334); K.text("= Wx",410,320,{size:18,mono:true});
+          K.label("token t · 16 维",540,164); K.grid(540,174,20,16,1,r=>K.signed(tok[r]));
+          K.g.strokeStyle=C.line2; K.g.beginPath(); K.g.moveTo(760,170); K.g.lineTo(760,498); K.g.stroke();
+          tok.forEach((v,k)=>{ const w=Math.max(-1,Math.min(1,v/1.4))*150; K.g.fillStyle=v>=0?C.tealhi:"#C9CDD2"; K.g.fillRect(v>=0?760:760+w,175+k*20,Math.abs(w),16); });
+          K.text("同一列 = 同一个 token",600,132,{size:15,color:C.tealhi}); } },
+      { title:"位置编码只认 patch", text:"加上位置编码：t′ = Wx + b + PE(patch)。PE 只取决于 patch 编号——同一个 patch 里移动像素，PE 不变；跨 patch 才跳变。所以「在 patch 内哪里」完全由 Wx 负责。2D RoPE 也一样，坐标是 patch 的行列号。",
+        animate:true, onClick:click,
+        draw(K,_,t){ tick(t); image(K,imgOf(st.dot),"图像"); const pi=pidx(st.dot.r,st.dot.c), tok=mv(Wm,patchOf(pi,imgOf(st.dot)));
+          const col=(arr,xx,lab,color)=>{ K.text(lab,xx,126,{size:14,color,align:"center"}); K.grid(xx-11,138,22,16,1,r=>K.signed(arr[r])); };
+          col(tok,420,"Wx",C.tealhi); K.text("+",470,322,{size:24,align:"center"}); col(PE[pi],520,`PE(${pi})`,C.text2);
+          K.text("=",570,322,{size:24,align:"center"}); col(tok.map((v,k)=>v+PE[pi][k]),620,"t′",C.text);
+          K.label("PE 表 · 每个 patch 一条",700,126); PE.forEach((pe,k)=>{ K.grid(700+k*58,138,22,16,1,r=>K.signed(pe[r]),{hl:k===pi?{r:0,c:0,h:16}:null,hlColor:C.text}); K.text(`#${k}`,711+k*58,508,{size:12,mono:true,color:k===pi?C.text:C.text3,align:"center"}); }); } },
+      { title:"可逆：从 token 把 patch 还原", text:"这里 D = 16 = p²，随机的 W 满秩，所以 x = W⁻¹(t − b) 能原样解出 patch——任意灰度图案都行。真实编码器里 D ≥ 3p²（如 588 → 768），投影同样可以是单射：切 patch 这一步本身不丢信息。",
+        actions:[{label:"随机涂一个 patch",run:s=>{ s.painted=Array.from({length:N},()=>Math.round(R()*100)/100); }}],
+        draw(K){ const x=st.painted||patchOf(pidx(st.dot.r,st.dot.c),imgOf(st.dot)), tok=mv(Wm,x), rec=mv(Wi,tok), err=Math.max(...x.map((v,k)=>Math.abs(v-rec[k])));
+          K.label("原始 patch x",60,146); K.grid(60,158,52,4,4,(r,c)=>K.gray(x[r*4+c]));
+          K.arrow(288,262,350,262); K.text("W",312,248,{size:18,mono:true});
+          K.label("token t",380,146); K.grid(380,158,20,16,1,r=>K.signed(tok[r]));
+          K.arrow(424,262,486,262); K.text("W⁻¹",438,248,{size:18,mono:true});
+          K.label("还原 x̂",520,146); K.grid(520,158,52,4,4,(r,c)=>K.gray(rec[r*4+c]));
+          K.text(`最大误差 ${err.toExponential(1)}`,760,250,{size:18,mono:true,color:C.tealhi}); K.text("只剩浮点舍入",760,280,{size:14,color:C.text3});
+          K.text("D ≥ 3p² 且 W 满秩 ⇒ 投影是单射",60,486,{size:18,color:C.tealhi}); } },
+      { title:"合并 2×2：拼接保留子位置，平均会丢", text:"送进 LLM 前常把相邻 2×2 个 token 合成一个。拼接到通道维（pixel-unshuffle）时，哪个子 patch 亮着仍看得出；取平均时，「亮点在 patch 0 的 (1,2)」和「在 patch 1 的 (1,2)」得到完全相同的向量。这一幕不加位置编码。",
+        actions:[{label:"切换情况",run:s=>{ s.caseB=!s.caseB; }}],
+        draw(K){ const pc=st.caseB?{r:1,c:6}:{r:1,c:2}; const src=imgOf(pc); const save=st.dot; st.dot=pc;
+          image(K,src,st.caseB?"情况 B · 亮点在 patch 1 的 (1, 2)":"情况 A · 亮点在 patch 0 的 (1, 2)",false); st.dot=save;
+          const toks=s=>[0,1,2,3].map(k=>mv(Wm,patchOf(k,s))), A=toks(src), B=toks(imgOf(st.caseB?{r:1,c:2}:{r:1,c:6}));
+          const cat=t=>[].concat(...t), mean=t=>t[0].map((_,k)=>t.reduce((s,v)=>s+v[k],0)/4);
+          const bars=(vals,x,y,w,h,lab)=>{ K.label(lab,x,y-8); const mid=y+h/2, bw=w/vals.length; K.g.strokeStyle=C.line2; K.g.beginPath(); K.g.moveTo(x,mid); K.g.lineTo(x+w,mid); K.g.stroke();
+            vals.forEach((v,k)=>{ const hh=Math.max(-1,Math.min(1,v/1.4))*h/2; K.g.fillStyle=v>=0?C.tealhi:"#C9CDD2"; K.g.fillRect(x+k*bw+1,hh>=0?mid-hh:mid,Math.max(1,bw-2),Math.abs(hh)); }); };
+          bars(cat(A),380,150,540,90,"拼接 · 64 维 · 每段一个子 patch"); for(let k=1;k<4;k++){ K.g.strokeStyle=C.grey; K.g.setLineDash([3,4]); K.g.beginPath(); K.g.moveTo(380+k*135,146); K.g.lineTo(380+k*135,244); K.g.stroke(); K.g.setLineDash([]); }
+          bars(mean(A).flatMap(v=>[v,v,v,v]),380,330,540,90,"平均 · 16 维");
+          const dC=Math.max(...cat(A).map((v,k)=>Math.abs(v-cat(B)[k]))), dM=Math.max(...mean(A).map((v,k)=>Math.abs(v-mean(B)[k])));
+          K.text(`A 与 B 的差：拼接 ${dC.toFixed(2)}　平均 ${dM.toFixed(2)}`,380,470,{size:17,mono:true});
+          if(dM<1e-9) K.text("平均后 A 和 B 无法区分",380,504,{size:16,color:C.red}); } },
+      { title:"真正丢信息：送进模型前先缩小", text:"把 2×2 个像素平均成 1 个，不同的原图可能变成同一张小图，之后无论 W 多好都还原不了。OSWorld 的降采样实验里分辨率越低越差；屏幕越大、按钮越小，这一步越致命。",
+        draw(K){ const a=Array.from({length:8},()=>Array(8).fill(0)), b=Array.from({length:8},()=>Array(8).fill(0)); a[2][2]=a[3][3]=1; b[2][3]=b[3][2]=1;
+          const down=s=>Array.from({length:4},(_,r)=>Array.from({length:4},(_,c)=>(s[2*r][2*c]+s[2*r][2*c+1]+s[2*r+1][2*c]+s[2*r+1][2*c+1])/4));
+          [[a,"原图 A",60],[b,"原图 B",308]].forEach(([s,l,x0])=>{ K.label(l,x0,138); K.grid(x0,150,26,8,8,(r,c)=>K.gray(s[r][c])); });
+          K.arrow(560,254,620,254); K.label("每 2×2 平均",548,236);
+          K.text("缩小后 · A 和 B 相同",650,138,{size:14,color:C.red}); K.grid(650,150,52,4,4,(r,c)=>K.gray(down(a)[r][c]*2));
+          K.text("两张不同的原图 → 同一张小图：不可逆",60,470,{size:18,color:C.red}); } }
+    ], st);
+  }
+
+  // =====================================================================
+  // 2. bottleneck — projecting into fewer dimensions than the raw values
+  // =====================================================================
+  function bottleneckWidget(root){
+    const R=rng(11), G=gaussFn(R), N=16;
+    const base=Array.from({length:24},()=>Array.from({length:N},()=>G()*0.5));
+    const st={d:12, x:Array.from({length:N},()=>Math.round(R()*100)/100)};
+    const Wd=d=>base.slice(0,d);
+    Stage(root,[
+      { title:"维度不够：还原不回来", text:"把 16 个像素投到 D 维再求最好的还原 x̂ = W⁺t。D ≥ 16 时误差为 0；D < 16 时一定有误差——线性映射的秩不超过 D，必然有一部分图案被压掉。用按钮改 D。",
+        actions:[{label:"D − 2",run:s=>{ s.d=Math.max(2,s.d-2); }},{label:"D + 2",run:s=>{ s.d=Math.min(24,s.d+2); }},{label:"换一个 patch",run:s=>{ s.x=Array.from({length:N},()=>Math.round(R()*100)/100); }}],
+        draw(K){ const Wm=Wd(st.d), tok=mv(Wm,st.x), rec=mv(pinv(Wm),tok), err=Math.sqrt(st.x.reduce((s,v,k)=>s+(v-rec[k])**2,0)/N);
+          K.label("原始 patch · 16 个数",60,146); K.grid(60,158,52,4,4,(r,c)=>K.gray(st.x[r*4+c]));
+          K.arrow(288,262,348,262); K.text(`W · ${st.d}×16`,292,246,{size:14,mono:true});
+          K.label(`token · ${st.d} 维`,376,146); K.grid(376,158,14,Math.min(st.d,24),1,r=>K.signed(tok[r]));
+          K.arrow(408,262,466,262); K.text("W⁺",424,246,{size:16,mono:true});
+          K.label("还原 x̂",500,146); K.grid(500,158,52,4,4,(r,c)=>K.gray(rec[r*4+c]));
+          const ok=err<1e-6; K.text(`D = ${st.d}`,760,210,{size:28,mono:true,color:ok?C.tealhi:C.red});
+          K.text(`均方根误差 ${err.toFixed(3)}`,760,248,{size:16,mono:true,color:ok?C.tealhi:C.red});
+          K.text(ok?"D ≥ 16：可以无损":"D < 16：必然有损",760,280,{size:15,color:ok?C.tealhi:C.red});
+          // error curve over D
+          const xs=[]; for(let d=2;d<=24;d+=2){ const Wm2=Wd(d), r2=mv(pinv(Wm2),mv(Wm2,st.x)); xs.push([d,Math.sqrt(st.x.reduce((s,v,k)=>s+(v-r2[k])**2,0)/N)]); }
+          const ox=60,oy=500,w=840,h=110, mx=Math.max(...xs.map(p=>p[1]),1e-3);
+          K.g.strokeStyle=C.line2; K.g.beginPath(); K.g.moveTo(ox,oy); K.g.lineTo(ox+w,oy); K.g.stroke(); K.label("误差随 D 的变化",ox,oy-h-10);
+          const X=d=>ox+(d-2)/22*w, Y=e=>oy-e/mx*h;
+          K.g.strokeStyle=C.teal; K.g.lineWidth=2; K.g.beginPath(); xs.forEach(([d,e],k)=>k?K.g.lineTo(X(d),Y(e)):K.g.moveTo(X(d),Y(e))); K.g.stroke();
+          xs.forEach(([d,e])=>{ K.g.fillStyle=d===st.d?C.text:(e<1e-6?C.tealhi:C.red); K.g.beginPath(); K.g.arc(X(d),Y(e),d===st.d?5:3,0,7); K.g.fill(); K.text(String(d),X(d),oy+16,{size:11,mono:true,color:C.text3,align:"center"}); });
+          K.g.strokeStyle=C.grey; K.g.setLineDash([3,4]); K.g.beginPath(); K.g.moveTo(X(16),oy-h); K.g.lineTo(X(16),oy); K.g.stroke(); K.g.setLineDash([]); K.text("D = 16",X(16)+6,oy-h+12,{size:12,mono:true,color:C.text3}); } },
+      { title:"不同的 patch 变成同一个 token", text:"D < 16 时，W 有「零空间」：给 patch 加上零空间里的任意图案 n，Wn = 0，token 一模一样。模型从 token 出发，原则上分不清这两个 patch。",
+        actions:[{label:"D − 2",run:s=>{ s.d=Math.max(2,s.d-2); }},{label:"D + 2",run:s=>{ s.d=Math.min(24,s.d+2); }}],
+        draw(K){ const Wm=Wd(st.d), P=pinv(Wm); const rnd=Array.from({length:N},(_,k)=>Math.sin(k*1.7)*0.6);
+          const proj=mv(P,mv(Wm,rnd)); const n=rnd.map((v,k)=>v-proj[k]); const nn=Math.max(...n.map(Math.abs));
+          const x1=st.x, x2=x1.map((v,k)=>v+(nn>1e-6?n[k]/nn*0.45:0)); const t1=mv(Wm,x1), t2=mv(Wm,x2);
+          const dx=Math.max(...x1.map((v,k)=>Math.abs(v-x2[k]))), dt=Math.max(...t1.map((v,k)=>Math.abs(v-t2[k])));
+          [[x1,"patch 1",60],[x2,"patch 2 = patch 1 + n",300]].forEach(([x,l,x0])=>{ K.label(l,x0,146); K.grid(x0,158,44,4,4,(r,c)=>K.gray(x[r*4+c])); });
+          K.label(`token 1 · ${st.d} 维`,560,146); K.grid(560,158,14,st.d,1,r=>K.signed(t1[r]));
+          K.label("token 2",650,146); K.grid(650,158,14,st.d,1,r=>K.signed(t2[r]));
+          K.text(`patch 差 ${dx.toFixed(2)}`,60,420,{size:18,mono:true}); K.text(`token 差 ${dt.toFixed(3)}`,300,420,{size:18,mono:true,color:dt<1e-6&&dx>1e-3?C.red:C.tealhi});
+          K.text(st.d<16?"两个不同的 patch → 同一个 token：信息丢了":"D ≥ 16：零空间只有 0，不存在这样的 n",60,470,{size:17,color:st.d<16?C.red:C.tealhi}); } },
+      { title:"RAE 的下界：宽度小于 token 维度", text:"RAE（arXiv 2510.11690）§4.1：用 DINOv2-B 编码（每个 token 768 维），让扩散模型拟合单张图。DiT 宽度 d < 768 时质量差、损失降不下去；d ≥ 768 几乎完美复现；只加深度没用。定理 1 的下界：平均损失 ≥ (n − d)/n。",
+        animate:true,
+        draw(K,_,t){ const n=768, ox=90, oy=440, w=780, h=280, dmax=1024; const X=d=>ox+d/dmax*w, Y=v=>oy-v*h;
+          K.g.strokeStyle=C.line2; K.g.lineWidth=1; K.g.beginPath(); K.g.moveTo(ox,oy-h); K.g.lineTo(ox,oy); K.g.lineTo(ox+w,oy); K.g.stroke();
+          [0,0.5,1].forEach(v=>K.text(v.toFixed(1),ox-10,Y(v)+4,{size:12,mono:true,color:C.text3,align:"right"}));
+          [0,384,768,1024].forEach(d=>K.text(String(d),X(d),oy+18,{size:12,mono:true,color:C.text3,align:"center"}));
+          K.label("模型宽度 d",ox+w-90,oy+40); K.label("损失下界 (n − d)/n",ox,oy-h-14);
+          K.g.strokeStyle=C.red; K.g.lineWidth=2.5; K.g.beginPath(); K.g.moveTo(X(0),Y(1)); K.g.lineTo(X(n),Y(0)); K.g.stroke();
+          K.g.strokeStyle=C.tealhi; K.g.beginPath(); K.g.moveTo(X(n),Y(0)); K.g.lineTo(X(dmax),Y(0)); K.g.stroke();
+          const d=((t*120)%dmax), v=Math.max(0,(n-d)/n); K.g.fillStyle=v>0?C.red:C.tealhi; K.g.beginPath(); K.g.arc(X(d),Y(v),6,0,7); K.g.fill();
+          K.text(`d = ${Math.round(d)}　下界 ${v.toFixed(2)}`,X(Math.min(d,800))+10,Y(v)-12,{size:14,mono:true,color:v>0?C.red:C.tealhi});
+          [[384,"DiT-S 宽 384：满是伪影"],[768,"d = n = 768：几乎完美"]].forEach(([dd,l])=>{ K.g.strokeStyle=C.grey; K.g.setLineDash([3,4]); K.g.beginPath(); K.g.moveTo(X(dd),oy-h); K.g.lineTo(X(dd),oy); K.g.stroke(); K.g.setLineDash([]); K.text(l,X(dd)+6,oy-h+16+(dd===768?22:0),{size:13,color:C.text2}); });
+          K.text("场景是扩散生成；VLM 的判别式投影不加噪声，结论要打折扣",ox,510,{size:13,color:C.text3}); } },
+      { title:"前沿 VLM 的维度账", text:"每个送进 LLM 的视觉 token 覆盖的原始像素数值（灰）对比 LLM 维度（青 / 红）。红色表示维度少于原始数值，必然有损；维度够只是无损的必要条件。结构数字据论文表格与 Purshow Notes，计算为本笔记所做。",
+        draw(K){ const rows=[["Qwen2.5-VL-3B",2352,2048],["Qwen2.5-VL-7B",2352,3584],["Qwen2.5-VL-72B",2352,8192],["Qwen3.8-Flash-Next",3072,2560],["DeepSeek-V4.1-Flash",5292,5120],["Kimi K3",2352,7168],["Inkling（encoder-free）",4800,6144]];
+          const ox=250, w=600, mx=8192, top=96, rh=56;
+          rows.forEach(([n,raw,d],k)=>{ const y=top+k*rh; K.text(n,ox-14,y+20,{size:14,align:"right"});
+            K.hbar(ox,y+4,w,12,raw/mx,C.grey); K.hbar(ox,y+20,w,12,d/mx,d<raw?C.red:C.tealhi);
+            K.text(`${raw} → ${d}　×${(d/raw).toFixed(2)}`,ox+Math.max(raw,d)/mx*w+10,y+28,{size:12,mono:true,color:d<raw?C.red:C.text2}); });
+          K.label("灰 = 原始像素数值　青 / 红 = 送进 LLM 的维度",ox,top-20); } }
+    ], st);
+  }
+
+  // =====================================================================
+  // 3. vae — compression by design vs ViT expansion
+  // =====================================================================
+  function vaeWidget(root){
+    // synthetic 96×64 "screen": window frame, 1-px rule, small icon, text strokes
+    const Wd=96, Hd=64; const img=Array.from({length:Hd},()=>Array(Wd).fill(0.08));
+    for(let x=0;x<Wd;x++){ img[6][x]=0.55; img[Hd-1][x]=0.3; } for(let y=6;y<Hd;y++){ img[y][0]=0.3; img[y][Wd-1]=0.3; }
+    for(let x=6;x<90;x++) img[20][x]=0.9;                                   // 1-px rule
+    [[30,10],[30,14],[32,12],[34,10],[34,14]].forEach(([y,x])=>{ img[y][x]=1; });  // tiny 5-px icon (an X)
+    for(let r=0;r<3;r++) for(let x=24;x<24+50-r*9;x++) if((x*7+r)%5<3) img[30+r*6][x]=0.85;  // text strokes
+    for(let y=44;y<56;y++) for(let x=60;x<84;x++) img[y][x]=(y===44||y===55||x===60||x===83)?0.95:0.25; // button
+    for(let x=66;x<78;x++) if(x%2) img[50][x]=0.9;
+    // 8×8 DCT basis
+    const B=8, basis=[]; for(let u=0;u<B;u++) for(let v=0;v<B;v++){ const a=u?Math.sqrt(2/B):Math.sqrt(1/B), b=v?Math.sqrt(2/B):Math.sqrt(1/B);
+      basis.push({u,v,f:(x,y)=>a*b*Math.cos((2*x+1)*u*Math.PI/16)*Math.cos((2*y+1)*v*Math.PI/16)}); }
+    basis.sort((p,q)=>(p.u+p.v)-(q.u+q.v)||p.u-q.u);
+    const st={k:3};
+    function recon(k){ const out=Array.from({length:Hd},()=>Array(Wd).fill(0));
+      for(let by=0;by<Hd;by+=B) for(let bx=0;bx<Wd;bx+=B) for(let i=0;i<k;i++){ const f=basis[i].f; let c=0;
+        for(let y=0;y<B;y++) for(let x=0;x<B;x++) c+=img[by+y][bx+x]*f(x,y);
+        for(let y=0;y<B;y++) for(let x=0;x<B;x++) out[by+y][bx+x]+=c*f(x,y); }
+      return out; }
+    function pic(K,m,x0,y0,s,fn){ for(let y=0;y<Hd;y++) for(let x=0;x<Wd;x++){ K.g.fillStyle=fn?fn(m[y][x],y,x):K.gray(m[y][x]); K.g.fillRect(x0+x*s,y0+y*s,s,s); }
+      K.g.strokeStyle=C.line2; K.g.strokeRect(x0-0.5,y0-0.5,Wd*s+1,Hd*s+1); }
+    Stage(root,[
+      { title:"ViT 补丁嵌入变宽，VAE 变窄", text:"同样是「把一块像素变成一个向量」，两者方向相反。ViT 的补丁嵌入把 588 个数投到 1,280 维（Qwen2.5-VL），留足了无损的余地；Wan2.1-VAE 把 4×8×8×3 = 768 个数压到 16 个通道，元素压缩比 48:1（据 Purshow 的 Video VAE 笔记）。",
+        animate:true,
+        draw(K,_,t){ const p=(Math.sin(t*1.2)+1)/2;
+          const col=(x,lab,from,to,color,note)=>{ K.label(lab,x,100); const s=4, cols=24;
+            const show=n=>{ for(let k=0;k<n;k++){ K.g.fillStyle=color; K.g.fillRect(x+(k%cols)*s*1.6,0+((k/cols)|0)*s*1.6,s,s); } };
+            K.g.save(); K.g.translate(0,124); show(Math.round(from+(to-from)*p)); K.g.restore();
+            K.text(`${from} → ${to}`,x,470,{size:24,mono:true,color}); K.text(note,x,500,{size:14,color:C.text2}); };
+          col(70,"ViT 补丁嵌入 · Qwen2.5-VL",588,1280,C.tealhi,"变宽：可以无损");
+          col(520,"VAE · Wan2.1-VAE",768,16,C.red,"变窄 48:1：设计上就有损");
+          K.text("每个小方块 = 一个数",70,90-20,{size:12,color:C.text3}); } },
+      { title:"VAE 压掉的是高频细节", text:"示意：每个 8×8 块只保留前 k 个低频 DCT 系数（压缩比 64:k），再还原。LDM 论文把 VAE 这一阶段称为「感知压缩」，会去掉高频细节——对屏幕来说，1 像素的线、5 像素的小图标、细小文字正是高频。右图红色是丢掉的部分。用按钮改 k。",
+        actions:[{label:s=>`k = ${s.k}，换一个`,run:s=>{ s.k = s.k>=10?1:(s.k===1?3:s.k===3?6:10); }}],
+        draw(K){ const rc=recon(st.k), s=3;
+          K.label("原图 · 96×64 的示意屏幕",40,96); pic(K,img,40,108,s);
+          K.label(`保留 ${st.k} 个系数 · 压缩 ${(64/st.k).toFixed(1)}:1`,340,96); pic(K,rc,340,108,s);
+          K.label("丢掉的部分",640,96); pic(K,img,640,108,s,(v,y,x)=>{ const d=Math.abs(v-rc[y][x]); return K.mix("#050505",C.red,Math.min(1,d*2.2)); });
+          K.text("1 像素的线、小图标、细文字最先消失；大块颜色和粗边框保留得最好",40,350,{size:15,color:C.text2});
+          K.text("生成需要 VAE 的紧凑潜空间；VLM 做理解用的是补丁嵌入，不经过这一步",40,384,{size:15,color:C.text3}); } }
+    ], st);
+  }
+
+  // =====================================================================
+  // 4. query — fixed number of queries vs one-to-one projection
+  // =====================================================================
+  function queryWidget(root){
+    const sizes=[[224,224],[448,448],[1024,1024],[1920,1080],[3840,2160]];
+    const st={s:1};
+    // synthetic saliency over a 16×16 patch grid: a big window in the middle, a small target icon in the corner
+    const Gd=16, sal=Array.from({length:Gd},(_,r)=>Array.from({length:Gd},(_,c)=>{ const dr=(r-7.5)/5, dc=(c-7.5)/6; return Math.exp(-(dr*dr+dc*dc)); }));
+    const target={r:1,c:14};
+    const cells=[]; for(let r=0;r<Gd;r++) for(let c=0;c<Gd;c++) cells.push({r,c,s:sal[r][c]+((r*13+c*7)%11)/60});
+    const ranked=[...cells].sort((a,b)=>b.s-a.s);
+    const Q=8, attend=Array.from({length:Q},(_,q)=>ranked.slice(q*5,q*5+5));
+    const covered=new Set(attend.flat().map(p=>p.r*Gd+p.c));
+    function screen(K,x0,y0,cell,dimFn){
+      for(let r=0;r<Gd;r++) for(let c=0;c<Gd;c++){ const v=0.12+sal[r][c]*0.35; K.g.fillStyle=dimFn?dimFn(r,c,v):K.gray(v); K.g.fillRect(x0+c*cell,y0+r*cell,cell-1,cell-1); }
+      K.g.fillStyle=C.text; K.g.fillRect(x0+target.c*cell+cell*0.25,y0+target.r*cell+cell*0.25,cell*0.5,cell*0.5);
+      K.g.strokeStyle=C.line2; K.g.strokeRect(x0-0.5,y0-0.5,Gd*cell,Gd*cell); }
+    Stage(root,[
+      { title:"固定数量 query 的容量账", text:"Q 个 query、每个 d 维，总容量 Q·d 与分辨率无关；原图有 H·W·3 个数，比值 ∝ 1/(HW)。BLIP-2 是 32 × 768 = 24,576，作者明说是有意设计的信息瓶颈。另一行用 256 个 query × 4,096 维作示例。用按钮换分辨率。",
+        actions:[{label:s=>`分辨率 ${sizes[s.s][0]}×${sizes[s.s][1]}，换一个`,run:s=>{ s.s=(s.s+1)%sizes.length; }}],
+        draw(K){ const [w,h]=sizes[st.s], raw=w*h*3; const rows=[["BLIP-2 · 32 × 768",32*768],["示例 · 256 × 4,096",256*4096]];
+          K.label(`原图 ${w}×${h}×3`,80,120); K.text(raw.toLocaleString(),80,156,{size:30,mono:true});
+          const L=v=>Math.log10(v), lo=4, hi=7.6, X=v=>80+(L(v)-lo)/(hi-lo)*780;
+          K.g.strokeStyle=C.line2; K.g.beginPath(); K.g.moveTo(80,220); K.g.lineTo(860,220); K.g.stroke();
+          [1e4,1e5,1e6,1e7].forEach(v=>{ K.text(v.toExponential(0).replace("e+","e"),X(v),240,{size:11,mono:true,color:C.text3,align:"center"}); });
+          K.g.fillStyle=C.text; K.g.beginPath(); K.g.arc(X(raw),220,6,0,7); K.g.fill(); K.text("原图",X(raw),206,{size:12,align:"center",color:C.text2});
+          rows.forEach(([n,cap],k)=>{ const y=300+k*80, ratio=cap/raw; K.text(n,80,y,{size:15});
+            K.hbar(80,y+12,780,14,(L(cap)-lo)/(hi-lo),ratio<1?C.red:C.tealhi);
+            K.text(`容量 ${cap.toLocaleString()}　= 原图的 ${(ratio*100).toFixed(ratio<0.01?2:1)}%`,80,y+48,{size:14,mono:true,color:ratio<1?C.red:C.tealhi}); });
+          K.text("横轴为对数刻度；分辨率翻倍，容量比降到 1/4",80,510,{size:13,color:C.text3}); } },
+      { title:"抽象器：注意力集中在少数区域", text:"Honeybee 的观察：resampler、Q-Former 这类抽象器没有局部性设计，query 的注意力集中在少数显著区域，细节丢掉。示意图里 8 个 query 都盯着中间的大窗口，角落的小图标没有任何 query 看到（红）。",
+        animate:true,
+        draw(K,_,t){ const x0=60,y0=96,cell=24; screen(K,x0,y0,cell,(r,c,v)=>covered.has(r*Gd+c)?K.gray(v+0.2):K.gray(v*0.45));
+          const hit=covered.has(target.r*Gd+target.c); K.g.strokeStyle=hit?C.tealhi:C.red; K.g.lineWidth=2.5; K.g.strokeRect(x0+target.c*cell-2,y0+target.r*cell-2,cell+3,cell+3);
+          K.text(hit?"":"没有 query 看到这个图标",x0+target.c*cell-180,y0+target.r*cell-8,{size:13,color:C.red});
+          const qx=560; K.label("8 个 query",qx,90);
+          attend.forEach((ps,q)=>{ const qy=120+q*46; K.g.fillStyle=C.teal; K.g.fillRect(qx,qy,30,30);
+            const a=0.25+0.25*(1+Math.sin(t*2+q))/2; K.g.strokeStyle=`rgba(72,176,180,${a})`; K.g.lineWidth=1;
+            ps.forEach(p=>{ K.g.beginPath(); K.g.moveTo(qx,qy+15); K.g.lineTo(x0+p.c*cell+cell/2,y0+p.r*cell+cell/2); K.g.stroke(); }); });
+          K.text("容量再大，也要看注意力落在哪",640,500,{size:14,color:C.text2}); } },
+      { title:"一一对应 / 局部池化：位置还在", text:"线性投影是一对一变换，每个 patch 都有自己的 token；DeCo 用 2×2 平均池化压缩，数值上同样有损，但「哪个 token 对应哪块区域」保留了下来，小图标仍落在确定的 token 里（青）。DeCo 报告视觉定位提升 7.1%。",
+        draw(K){ const x0=60,y0=96,cell=24; screen(K,x0,y0,cell);
+          K.label("16×16 个 patch",x0,86);
+          K.arrow(470,288,520,288); K.label("2×2 平均",462,272);
+          const x1=560, c2=48; for(let r=0;r<8;r++) for(let c=0;c<8;c++){ let v=0; for(let a=0;a<2;a++) for(let b=0;b<2;b++) v+=0.12+sal[2*r+a][2*c+b]*0.35; v/=4;
+            if(Math.floor(target.r/2)===r&&Math.floor(target.c/2)===c) v+=0.18; K.g.fillStyle=K.gray(v); K.g.fillRect(x1+c*c2,y0+r*c2,c2-2,c2-2); }
+          K.g.strokeStyle=C.tealhi; K.g.lineWidth=2.5; K.g.strokeRect(x1+Math.floor(target.c/2)*c2-2,y0+Math.floor(target.r/2)*c2-2,c2+2,c2+2);
+          K.label("8×8 个 token · 网格不变",x1,86);
+          K.text("比信息总量更重要的是空间局部性",60,500,{size:15,color:C.tealhi}); } }
+    ], st);
+  }
+
+  const REG={patch:patchWidget, bottleneck:bottleneckWidget, vae:vaeWidget, query:queryWidget};
+  function mountAll(){ document.querySelectorAll(".anim[data-anim]").forEach(el=>{ const f=REG[el.dataset.anim]; if(f&&!el.dataset.mounted){ el.dataset.mounted="1"; try{ f(el); }catch(e){ el.insertAdjacentHTML("beforeend",`<p class="anim-err">动画加载失败：${e.message}</p>`); } } }); }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mountAll); else mountAll();
+})();
+</script>
+
+</body></html>

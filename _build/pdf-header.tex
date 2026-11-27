@@ -1,0 +1,83 @@
+% Shared LaTeX header for Yuanbo's Notes (pandoc -> xelatex, ctexart).
+\usepackage{fontspec}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{amsmath}
+\usepackage[most]{tcolorbox}
+\usepackage{float}
+\usepackage{caption}
+
+\setmainfont[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]{texgyrepagella}
+\setsansfont[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]{texgyreheros}
+\setmonofont[Scale=0.82,Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold]{RobotoMono}
+\setCJKmainfont[BoldFont={Heiti SC Medium}]{Songti SC}
+\setCJKsansfont[BoldFont={Heiti SC Medium}]{Heiti SC Light}
+\setCJKmonofont{Heiti SC Light}
+
+\definecolor{noteaccent}{HTML}{9B1C1C}
+\definecolor{notegray}{HTML}{5D6773}
+\definecolor{notelink}{HTML}{1769AA}
+\definecolor{minebg}{HTML}{FBF3E6}
+\definecolor{minerule}{HTML}{C9822B}
+\definecolor{checkbg}{HTML}{EEF3F8}
+\definecolor{checkrule}{HTML}{3A6EA5}
+\definecolor{keybg}{HTML}{F8EDED}
+
+\AtBeginDocument{%
+  \hypersetup{linkcolor=noteaccent,urlcolor=notelink,citecolor=noteaccent}%
+  \renewcommand{\figurename}{图}%
+}
+
+\ctexset{
+  section={format=\LARGE\bfseries\sffamily\color{noteaccent},beforeskip=1.8ex,afterskip=1.2ex},
+  subsection={format=\Large\bfseries\sffamily\color{noteaccent},beforeskip=1.6ex,afterskip=0.9ex},
+  subsubsection={format=\large\bfseries\sffamily\color{notegray},beforeskip=1.4ex,afterskip=0.7ex}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\linespread{1.18}
+\setlist{itemsep=0.25em,topsep=0.45em,leftmargin=2.2em}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{0}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{notegray}\NoteShortTitle}
+\fancyhead[R]{\small\sffamily\color{notegray}Yuanbo's Notes}
+\fancyfoot[C]{\small\sffamily\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newcommand{\NoteShortTitle}{}
+
+\captionsetup{font=small,labelfont=bf}
+\floatplacement{figure}{H}
+
+% Cover: title, rule, linked contents on one page.
+\newcommand{\NoteCover}[1]{%
+  \thispagestyle{empty}%
+  {\centering\sffamily\bfseries\color{noteaccent}\fontsize{24pt}{34pt}\selectfont #1\par}%
+  \vspace{3mm}{\color{noteaccent}\noindent\rule{\linewidth}{0.6pt}\par}\vspace{3mm}%
+  \begingroup\setlength{\parskip}{0.5em}\tableofcontents\endgroup
+  \clearpage
+}
+
+% ::: mine  -> the reader's own restatement (never written by the assistant)
+\newtcolorbox{NoteMine}{breakable,enhanced,colback=minebg,colframe=minerule,
+  boxrule=0pt,leftrule=2.5pt,arc=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,
+  title={\sffamily\bfseries 我的复述},coltitle=minerule,colbacktitle=minebg,
+  attach title to upper={\quad}}
+% ::: check -> self-test questions and open questions
+\newtcolorbox{NoteCheck}{breakable,enhanced,colback=checkbg,colframe=checkrule,
+  boxrule=0pt,leftrule=2.5pt,arc=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,
+  title={\sffamily\bfseries 自测},coltitle=checkrule,colbacktitle=checkbg,
+  attach title to upper={\quad}}
+% ::: key -> the one-line takeaway of a section
+\newtcolorbox{NoteKey}{breakable,enhanced,colback=keybg,colframe=noteaccent,
+  boxrule=0pt,leftrule=2.5pt,arc=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt}
+
+% Keep a formula with the paragraph that introduces it.
+\newenvironment{NoteFormula}{\par\noindent\begin{minipage}{\linewidth}\setlength{\parskip}{0.45em}}{\end{minipage}\par}
+
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000

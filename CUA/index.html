@@ -1,0 +1,3627 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>
+<title>Computer-Use Agent 笔记</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&display=swap">
+<style>/* Yuanbo's Notes — web edition. Follows the FastRUA site language: dark ground by default, ink-on-paper as the
+   bright theme, one teal for what is ours, greys for everything else, red only for loss / errors. No gradients,
+   no glows. Animation stages keep the dark values in both themes. Layout: sticky top bar, a contents rail on wide
+   screens, one 720px reading column. */
+:root {
+  --bg:#000000; --panel:#000000; --panel-2:#1D1F22; --line:#1F2124; --line-2:#2A2D31;
+  --text:#F2F3F5; --text-body:#D9DBDF; --text-2:#B4B8BE; --text-3:#7F858D;
+  --teal:#17888C; --teal-hi:#48B0B4; --teal-ink:#06292B;
+  --red:#E8596B; --red-bg:#2A0A0E;
+  --sans:"IBM Plex Sans","PingFang SC","Noto Sans SC",-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --read:720px;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg:#FFFFFF; --panel:#FFFFFF; --panel-2:#F1F2F4; --line:#ECEEF0; --line-2:#E3E5E8;
+  --text:#0E0F10; --text-body:#2B2D30; --text-2:#4A4E54; --text-3:#6B6F76;
+  --teal:#147F85; --teal-hi:#0F6C72; --teal-ink:#E4F3F1; --red:#C6011F; --red-bg:#FBE8EB; color-scheme:light; } }
+:root[data-theme="light"] {
+  --bg:#FFFFFF; --panel:#FFFFFF; --panel-2:#F1F2F4; --line:#ECEEF0; --line-2:#E3E5E8;
+  --text:#0E0F10; --text-body:#2B2D30; --text-2:#4A4E54; --text-3:#6B6F76;
+  --teal:#147F85; --teal-hi:#0F6C72; --teal-ink:#E4F3F1; --red:#C6011F; --red-bg:#FBE8EB; color-scheme:light; }
+:root[data-theme="dark"] {
+  --bg:#000000; --panel:#000000; --panel-2:#1D1F22; --line:#1F2124; --line-2:#2A2D31;
+  --text:#F2F3F5; --text-body:#D9DBDF; --text-2:#B4B8BE; --text-3:#7F858D;
+  --teal:#17888C; --teal-hi:#48B0B4; --teal-ink:#06292B; --red:#E8596B; --red-bg:#2A0A0E; color-scheme:dark; }
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.7 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--teal-hi);text-decoration:none} a:hover{text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:4px}
+
+/* top bar */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line-2)}
+.nav .in{max-width:1280px;margin:0 auto;height:58px;display:flex;align-items:center;gap:14px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.brand{font:600 16px/1 var(--sans);letter-spacing:.02em;color:var(--text);white-space:nowrap}
+.brand b{color:var(--teal-hi);font-weight:600}
+.nav .sep{width:1px;height:20px;background:var(--line-2)}
+.nav .topic{color:var(--text-2);font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nav .sp{flex:1}
+.themebtn{height:30px;padding:0 10px;border:1px solid var(--line-2);border-radius:8px;background:none;color:var(--text-2);font:400 13px/1 var(--sans);cursor:pointer;white-space:nowrap}
+.themebtn:hover{color:var(--text);border-color:var(--text-3)}
+.tocbtn{display:none}
+
+/* layout */
+.layout{max-width:1280px;margin:0 auto;display:grid;grid-template-columns:260px minmax(0,1fr);gap:48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 96px}
+.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 78px);align-self:start;max-height:calc(100vh - 100px);overflow:auto;font-size:13.5px;line-height:1.5;scrollbar-width:thin}
+.toc p{font:500 11.5px/1 var(--mono);letter-spacing:.06em;color:var(--text-3);margin:0 0 12px;text-transform:uppercase}
+.toc ul{list-style:none;margin:0;padding:0}
+.toc li{margin:0}
+.toc a{display:block;color:var(--text-2);padding:4px 0 4px 12px;border-left:1px solid var(--line-2)}
+.toc a:hover{color:var(--text);text-decoration:none;border-left-color:var(--text-3)}
+.toc a.on{color:var(--text);border-left:2px solid var(--teal);padding-left:11px}
+.toc ul ul a{padding-left:24px;font-size:12.5px;color:var(--text-3)}
+.toc ul ul a.on{padding-left:23px}
+@media (max-width:1000px){ .layout{grid-template-columns:minmax(0,1fr)} .toc{display:none;position:static;max-height:none;border:1px solid var(--line-2);border-radius:10px;padding:14px} .toc.open{display:block} .tocbtn{display:inline-block} }
+
+/* article */
+.prose{max-width:var(--read);font-size:16.5px;line-height:1.8;color:var(--text-body);overflow-wrap:break-word;min-width:0}
+.hero{margin:0 0 40px;padding-bottom:28px;border-bottom:1px solid var(--line-2)}
+.hero .eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;color:var(--teal-hi);text-transform:uppercase}
+.hero h1{font:600 clamp(1.9rem,4.4vw,2.7rem)/1.15 var(--sans);letter-spacing:-.025em;color:var(--text);margin:14px 0 12px;text-wrap:balance}
+.hero p{margin:0;color:var(--text-2);font-size:15px}
+.prose h2{font:600 1.7rem/1.25 var(--sans);letter-spacing:-.02em;color:var(--text);margin:72px 0 18px;text-wrap:balance;padding-top:18px;border-top:1px solid var(--line-2)}
+.prose h3{font:600 1.22rem/1.35 var(--sans);letter-spacing:-.01em;color:var(--text);margin:44px 0 12px}
+.prose h4{font:600 1.04rem/1.45 var(--sans);color:var(--text);margin:30px 0 8px}
+.prose [id]{scroll-margin-top:84px}
+.prose p{margin:0 0 18px}
+.prose strong{color:var(--text);font-weight:600}
+.prose ul,.prose ol{margin:0 0 20px;padding-left:1.3em}
+.prose li{margin:0 0 6px} .prose li::marker{color:var(--teal)}
+.prose code{font:400 .86em var(--mono);background:var(--panel-2);border:1px solid var(--line);padding:1px 6px;border-radius:5px;color:var(--text)}
+.prose pre{margin:0 0 22px;padding:14px 18px;border:1px solid var(--line-2);border-radius:10px;background:var(--panel);overflow-x:auto;font:400 13.5px/1.6 var(--mono)}
+.prose pre code{background:none;border:0;padding:0}
+.prose hr{border:0;border-top:1px solid var(--line);margin:48px 0}
+.prose blockquote{margin:0 0 24px;border:1px solid var(--line-2);border-left:3px solid var(--teal);border-radius:10px;padding:14px 18px;color:var(--text)}
+.prose blockquote p:last-child{margin-bottom:0}
+.tbl{overflow-x:auto;margin:22px 0 26px}
+.prose table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+.prose th,.prose td{text-align:left;vertical-align:top;padding:8px 14px 8px 0;border-bottom:1px solid var(--line)}
+.prose th{font:500 12.5px/1.4 var(--mono);color:var(--text-3);letter-spacing:.02em}
+.prose math{font-size:1.05em}
+.prose math[display="block"]{display:block;overflow-x:auto;overflow-y:hidden;margin:18px 0 22px;padding:4px 0}
+
+/* callouts from ::: key / mine / check */
+.key,.mine,.check{margin:24px 0;border:1px solid var(--line-2);border-radius:10px;padding:14px 18px 2px;font-size:15.5px}
+.key{border-left:3px solid var(--teal)}
+.key p{color:var(--text)}
+.mine{border-style:dashed}
+.mine::before,.check::before{display:block;font:500 11.5px/1 var(--mono);letter-spacing:.06em;color:var(--text-3);margin:2px 0 10px;text-transform:uppercase}
+.mine::before{content:"我的复述"}
+.check::before{content:"自测"}
+.mine:empty,.mine:not(:has(*)){padding-bottom:14px}
+.mine:empty::after,.mine:not(:has(*))::after{content:"等你用自己的话写下来";color:var(--text-3);font-size:14px}
+
+/* animation stage: keeps dark values in both themes */
+.anim{margin:30px 0 34px}
+.anim-fig{margin:0}
+.anim-stage{background:#000;border:1px solid #2A2D31;border-radius:12px;overflow:hidden}
+.anim-stage canvas{display:block;width:100%;height:auto;cursor:crosshair}
+.anim-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.anim-steps,.anim-acts{display:flex;flex-wrap:wrap;gap:6px}
+.anim-acts{margin-right:auto}
+.anim-bar button{font:500 13px/1 var(--sans);color:var(--text-2);background:none;border:1px solid var(--line-2);border-radius:8px;padding:7px 11px;cursor:pointer}
+.anim-bar button:hover{color:var(--text);border-color:var(--text-3)}
+.anim-bar button[aria-pressed="true"]{color:var(--text);border-color:var(--teal);background:var(--teal-ink)}
+.anim-fig figcaption{margin-top:10px;font-size:14.5px;line-height:1.7;color:var(--text-2)}
+.anim-fig figcaption b{display:block;color:var(--text);font-weight:600;margin-bottom:2px}
+.anim-err{color:var(--red)}
+.anim-wide{margin-left:calc(-1 * min(120px, (100vw - var(--read)) / 2 - 24px));margin-right:calc(-1 * min(120px, (100vw - var(--read)) / 2 - 24px))}
+@media (max-width:1000px){.anim-wide{margin-left:0;margin-right:0}}
+
+.foot{border-top:1px solid var(--line-2);margin-top:72px;padding-top:18px;color:var(--text-3);font-size:13.5px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+
+<header class="nav"><div class="in">
+  <span class="brand">Yuanbo's <b>Notes</b></span><span class="sep"></span>
+  <span class="topic">Computer-Use Agent：从 Prompting 到
+RL</span><span class="sp"></span>
+  <button class="themebtn tocbtn" id="tocbtn" type="button" aria-expanded="false">目录</button>
+  <button class="themebtn" id="themebtn" type="button">切换明暗</button>
+</div></header>
+
+<div class="layout">
+  <nav class="toc" id="toc" aria-label="目录"><p>Contents</p><ul>
+<li><a href="#想回答的问题" id="toc-想回答的问题">想回答的问题</a></li>
+<li><a href="#零基础" id="toc-零基础">零、基础</a>
+<ul>
+<li><a href="#符号约定" id="toc-符号约定">符号约定</a></li>
+<li><a href="#观测空间模型看什么"
+id="toc-观测空间模型看什么">观测空间：模型「看」什么？</a></li>
+<li><a href="#动作空间模型做什么"
+id="toc-动作空间模型做什么">动作空间：模型「做」什么？</a></li>
+<li><a href="#常见的osworld-xx是怎么算出来的"
+id="toc-常见的osworld-xx是怎么算出来的">常见的「OSWorld
+xx%」是怎么算出来的？</a></li>
+</ul></li>
+<li><a href="#一前史与-prompting" id="toc-一前史与-prompting">一、前史与
+Prompting</a>
+<ul>
+<li><a href="#前史miniwob-上的-rl2018.02"
+id="toc-前史miniwob-上的-rl2018.02">1. 前史：MiniWoB++ 上的
+RL（2018.02）</a></li>
+<li><a href="#llm-读-htmlmind2web-与-mindact2023.06"
+id="toc-llm-读-htmlmind2web-与-mindact2023.06">2. LLM 读 HTML：Mind2Web
+与 MindAct（2023.06）</a></li>
+<li><a href="#插曲2023-年的全景" id="toc-插曲2023-年的全景">插曲：2023
+年的全景</a></li>
+<li><a href="#vlm-看截图set-of-mark2023.10"
+id="toc-vlm-看截图set-of-mark2023.10">3. VLM
+看截图：Set-of-Mark（2023.10）</a></li>
+<li><a href="#附手机端appagent-与-mobile-agent2023.122024.01"
+id="toc-附手机端appagent-与-mobile-agent2023.122024.01">4.（附）手机端：AppAgent
+与 Mobile-Agent（2023.12–2024.01）</a></li>
+<li><a href="#seeact瓶颈在-grounding2024.01"
+id="toc-seeact瓶颈在-grounding2024.01">5. SeeAct：瓶颈在
+grounding（2024.01）</a></li>
+<li><a href="#小结prompting-时代谁负责-grounding"
+id="toc-小结prompting-时代谁负责-grounding">小结：Prompting 时代谁负责
+grounding？</a></li>
+</ul></li>
+<li><a href="#二基模线里程碑与-gui-专门预训练"
+id="toc-二基模线里程碑与-gui-专门预训练">二、基模线：里程碑与 GUI
+专门预训练</a>
+<ul>
+<li><a href="#基模发布里程碑谁是当时的基线"
+id="toc-基模发布里程碑谁是当时的基线">1.
+基模发布里程碑：谁是当时的基线？</a></li>
+<li><a href="#读结构还是读像素gui-专门预训练"
+id="toc-读结构还是读像素gui-专门预训练">2. 读结构还是读像素：GUI
+专门预训练</a></li>
+</ul></li>
+<li><a href="#三grounding-与感知数据"
+id="toc-三grounding-与感知数据">三、Grounding 与感知数据</a>
+<ul>
+<li><a href="#gui-上的输准像素" id="toc-gui-上的输准像素">1. GUI
+上的「输准像素」</a></li>
+<li><a href="#grounding-数据seeclick-os-atlas-uground2024.012024.10"
+id="toc-grounding-数据seeclick-os-atlas-uground2024.012024.10">2.
+Grounding 数据：SeeClick → OS-Atlas /
+UGround（2024.01–2024.10）</a></li>
+<li><a href="#三篇对照" id="toc-三篇对照">3. 三篇对照</a></li>
+</ul></li>
+<li><a href="#四benchmark-演进" id="toc-四benchmark-演进">四、Benchmark
+演进</a>
+<ul>
+<li><a href="#webarena可交互查结果的真实网站2023.07"
+id="toc-webarena可交互查结果的真实网站2023.07">1.
+WebArena：可交互、查结果的真实网站（2023.07）</a></li>
+<li><a href="#osworld把-webarena-的范式搬到整台电脑2024.04"
+id="toc-osworld把-webarena-的范式搬到整台电脑2024.04">2. OSWorld：把
+WebArena 的范式搬到整台电脑（2024.04）</a></li>
+<li><a href="#osworld-分数是怎么被刷到超过人类的2024.042026.08"
+id="toc-osworld-分数是怎么被刷到超过人类的2024.042026.08">3. OSWorld
+分数是怎么被刷到超过人类的（2024.04–2026.08）</a></li>
+</ul></li>
+<li><a href="#五模型谱系" id="toc-五模型谱系">五、模型谱系</a>
+<ul>
+<li><a href="#闭源起点claude-computer-use2024-10-22"
+id="toc-闭源起点claude-computer-use2024-10-22">1. 闭源起点：Claude
+computer use（2024-10-22）</a></li>
+<li><a href="#openai-cua-operator2025-01-23"
+id="toc-openai-cua-operator2025-01-23">2. OpenAI CUA /
+Operator（2025-01-23）</a></li>
+<li><a href="#ui-tars-系列字节-seed" id="toc-ui-tars-系列字节-seed">3.
+UI-TARS 系列（字节 Seed）</a></li>
+<li><a href="#对照底座和路线" id="toc-对照底座和路线">4.
+对照：底座和路线</a></li>
+</ul></li>
+<li><a href="#六rlreward-与环境"
+id="toc-六rlreward-与环境">六、RL：reward 与环境</a>
+<ul>
+<li><a href="#单步-grounding-的-rl从点中得-1-分到高斯奖励2025.0307"
+id="toc-单步-grounding-的-rl从点中得-1-分到高斯奖励2025.0307">1. 单步
+grounding 的 RL：从「点中得 1 分」到高斯奖励（2025.03–07）</a></li>
+</ul></li>
+<li><a href="#七cua-coding" id="toc-七cua-coding">七、CUA ×
+coding</a></li>
+<li><a href="#八对比与小结"
+id="toc-八对比与小结">八、对比与小结</a></li>
+<li><a href="#附录人与组谱系"
+id="toc-附录人与组谱系">附录：人与组谱系</a>
+<ul>
+<li><a href="#xlang-组tao-yu谱系从-benchmark-到-qwen-cua"
+id="toc-xlang-组tao-yu谱系从-benchmark-到-qwen-cua">XLang 组（Tao
+Yu）谱系：从 benchmark 到 Qwen-CUA</a></li>
+</ul></li>
+</ul></nav>
+  <article class="prose">
+    <div class="hero">
+      <div class="eyebrow">Learning note · 2026-11-26</div>
+      <h1>Computer-Use Agent：从 Prompting 到 RL</h1>
+      <p>网页版优先：动画只在这里有，PDF 是同一份 Markdown 的打印版。数字只取自读过的原文，未核实的标「待核」。</p>
+    </div>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>工作</strong></th>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>研究问题</strong></th>
+<th style="text-align: left;"><strong>核心方法</strong></th>
+<th style="text-align: left;"><strong>核心结论</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>MiniWoB++</strong></td>
+<td style="text-align: left;">2018.02</td>
+<td style="text-align: left;">能否在网页小任务上用 RL 训 agent</td>
+<td style="text-align: left;">合成网页 + 示范引导探索</td>
+<td style="text-align: left;">前史：LLM 之前的 GUI 环境</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>SoM → SeeAct</strong></td>
+<td style="text-align: left;">2023.10–2024.01</td>
+<td style="text-align: left;">通用 VLM 能否靠 prompt 操作网页</td>
+<td style="text-align: left;">截图叠编号；GPT-4V 规划</td>
+<td style="text-align: left;">人工 grounding 下 51.1%，瓶颈在
+grounding</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>SeeClick</strong></td>
+<td style="text-align: left;">2024.01</td>
+<td style="text-align: left;">grounding 能否靠专门预训练补上</td>
+<td style="text-align: left;">从网页 HTML 自动造 grounding 数据</td>
+<td style="text-align: left;">提出 ScreenSpot [待核]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>OSWorld</strong></td>
+<td style="text-align: left;">2024.04</td>
+<td style="text-align: left;">怎么在真实电脑上评测</td>
+<td style="text-align: left;">真实 VM + 每题一个执行式检查脚本</td>
+<td style="text-align: left;">人类 72.36%，最好模型 12.24%</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>Claude 3.5 Sonnet CU</strong></td>
+<td style="text-align: left;">2024.10</td>
+<td style="text-align: left;">前沿模型首次公开 computer use</td>
+<td style="text-align: left;">截图 + 坐标动作</td>
+<td style="text-align: left;">OSWorld 截图类 14.9% [待核]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>UI-TARS ‖ OpenAI CUA</strong></td>
+<td style="text-align: left;">2025.01</td>
+<td style="text-align: left;">原生 agent 能否胜过框架 + 通用模型</td>
+<td style="text-align: left;">端到端截图→动作</td>
+<td style="text-align: left;">OSWorld 24.6（50 步）‖ 38.1 [待核]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>UI-TARS-2</strong></td>
+<td style="text-align: left;">2025.09</td>
+<td style="text-align: left;">多轮 RL 的 reward 与环境</td>
+<td style="text-align: left;">三类 reward + 数千 VM</td>
+<td style="text-align: left;">OSWorld 47.5 [待核]</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>CUA-Gym / Qwen-CUA</strong></td>
+<td style="text-align: left;">2026.05–08</td>
+<td style="text-align: left;">可验证任务与 reward 如何规模化</td>
+<td style="text-align: left;">自动生成任务、状态与奖励函数</td>
+<td style="text-align: left;">[待核]</td>
+</tr>
+</tbody>
+</table>
+<div class="mine">
+<p><strong>起点</strong>：我听过的 [CUA] paper 什么 Marker
+啊，包括什么字节 [Seed] 的，秦宇佳 [秦禹嘉] 做那个什么，PAR 什么 UI
+[UI-TARS] 之类的。还有比如说那一开始使用手机的，包括
+Qwen2.5VL，我至少似乎是 [CUA]
+这种视觉能力的预训练基础的来源的一个代表作。</p>
+</div>
+<section id="想回答的问题" class="level2">
+<h2>想回答的问题</h2>
+<p>整理自 2026-11-26 的口述，范围随讨论扩充：</p>
+<ul>
+<li><strong>A. 演进路径</strong>：这个能力最早怎么 prompt
+出来，怎么进入开源，交互方式怎么变。</li>
+<li><strong>B. 基础能力预训练</strong>：截图数据、HTML
+数据各自怎么构建；有哪些 study 类工作。</li>
+<li><strong>C. Benchmark</strong>：从最早的 benchmark 到 OSWorld
+等，怎么串成一条线；与环境搭建强相关。</li>
+<li><strong>D. RL</strong>：现在有没有 RL；重点是多步、长时序任务的
+reward 怎么给，环境怎么构建（并行 VM rollout）。算法不是重点。</li>
+<li><strong>E. 视觉定位</strong>：像素级定位在 CUA 里是否同样核心（类比
+DeepSeek 的 thinking with visual primitives）。</li>
+<li><strong>F. CUA 与
+coding</strong>：两种能力的关系有没有人研究过。</li>
+<li><strong>横切</strong>：里程碑工作、study
+类工作、模型版本三张清单。</li>
+</ul>
+<p>约定：闭源模型以 system card / model card 为主要信息源；不展开 3D
+空间感知；不强行对照 RUA。</p>
+</section>
+<section id="零基础" class="level2">
+<h2>零、基础</h2>
+<section id="符号约定" class="level3">
+<h3>符号约定</h3>
+<p>沿用 OSWorld 的写法[1]：一个 computer-use 任务是一个 POMDP
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi mathvariant="script">𝒮</mi><mo>,</mo><mi mathvariant="script">𝒪</mi><mo>,</mo><mi mathvariant="script">𝒜</mi><mo>,</mo><mi mathvariant="script">𝒯</mi><mo>,</mo><mi mathvariant="script">ℛ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathcal S,\mathcal O,\mathcal A,\mathcal T,\mathcal R)</annotation></semantics></math>。<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>t</mi></msub><mo>∈</mo><mi mathvariant="script">𝒮</mi></mrow><annotation encoding="application/x-tex">s_t\in\mathcal S</annotation></semantics></math>
+是电脑的真实状态（整个桌面、文件、应用内部数据）；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>o</mi><mi>t</mi></msub><mo>∈</mo><mi mathvariant="script">𝒪</mi></mrow><annotation encoding="application/x-tex">o_t\in\mathcal O</annotation></semantics></math>
+是 agent 看到的部分观测（自然语言指令 + 截图 / accessibility
+tree）；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>t</mi></msub><mo>∈</mo><mi mathvariant="script">𝒜</mi></mrow><annotation encoding="application/x-tex">a_t\in\mathcal A</annotation></semantics></math>
+是一条可执行动作；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="script">𝒯</mi><annotation encoding="application/x-tex">\mathcal T</annotation></semantics></math>
+是状态转移；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="script">ℛ</mi><annotation encoding="application/x-tex">\mathcal R</annotation></semantics></math>
+是奖励；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi mathvariant="normal">max</mi></msub><annotation encoding="application/x-tex">T_{\max}</annotation></semantics></math>
+是步数上限。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>o</mi><mi>t</mi></msub><mover><mo>→</mo><mrow><mspace width="0.222em"></mspace><mtext mathvariant="normal">agent</mtext><mspace width="0.222em"></mspace></mrow></mover><msub><mi>a</mi><mi>t</mi></msub><mover><mo>→</mo><mrow><mspace width="0.222em"></mspace><mi mathvariant="script">𝒯</mi><mspace width="0.222em"></mspace></mrow></mover><msub><mi>s</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>→</mo><msub><mi>o</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>,</mo><mspace width="2.0em"></mspace><mrow><mtext mathvariant="normal">直到 </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>a</mi><mi>t</mi></msub><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mtext mathvariant="monospace">𝙳𝙾𝙽𝙴</mtext><mo>,</mo><mtext mathvariant="monospace">𝙵𝙰𝙸𝙻</mtext><mo stretchy="false" form="postfix">}</mo><mspace width="0.222em"></mspace><mtext mathvariant="normal">或</mtext><mspace width="0.222em"></mspace><mi>t</mi><mo>=</mo><msub><mi>T</mi><mi mathvariant="normal">max</mi></msub></mrow><annotation encoding="application/x-tex">
+o_t \xrightarrow{\ \text{agent}\ } a_t \xrightarrow{\ \mathcal T\ } s_{t+1} \rightarrow o_{t+1},
+\qquad \text{直到 } a_t\in\{\texttt{DONE},\texttt{FAIL}\}\ \text{或}\ t=T_{\max}
+</annotation></semantics></math></p>
+</section>
+<section id="观测空间模型看什么" class="level3">
+<h3>观测空间：模型「看」什么？</h3>
+<p>OSWorld 同时提供两种原始观测[1]：</p>
+<ul>
+<li><strong>截图</strong>：完整桌面画面，含鼠标位置和各窗口，屏幕分辨率设为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1920</mn><mo>×</mo><mn>1080</mn></mrow><annotation encoding="application/x-tex">1920\times1080</annotation></semantics></math>。和人看到的一样。</li>
+<li><strong>Accessibility tree（a11y
+tree）</strong>：操作系统给辅助功能用的 XML 结构树（Ubuntu 上经
+ATSPI，Windows 上经
+PyWinAuto），列出可见元素的类型、名字、文本、位置和大小。相当于桌面版的
+DOM。</li>
+</ul>
+<p>在这两种原始观测上，论文测了四种输入设定：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>设定</strong></th>
+<th style="text-align: left;"><strong>输入</strong></th>
+<th style="text-align: left;"><strong>模型要输出</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">A11y tree</td>
+<td style="text-align: left;">过滤后的 a11y tree（纯文本）</td>
+<td style="text-align: left;">坐标（可从树里的位置读出）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Screenshot</td>
+<td style="text-align: left;">原始截图</td>
+<td style="text-align: left;">精确像素坐标</td>
+</tr>
+<tr>
+<td style="text-align: left;">Screenshot + a11y tree</td>
+<td style="text-align: left;">两者都给</td>
+<td style="text-align: left;">精确像素坐标</td>
+</tr>
+<tr>
+<td style="text-align: left;">Set-of-Mark (SoM)</td>
+<td style="text-align: left;">用 a11y tree
+在截图上画编号框，再附元素文本</td>
+<td style="text-align: left;">元素编号，后处理映射成坐标</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键区别在最后一列</strong>：SoM 和 a11y tree
+把「找到点哪里」的一部分工作交给了外部结构信息，纯截图设定要模型自己从像素里定位。</p>
+<p>OSWorld 的基线结果（GPT-4V 时代，15 步）[1]：</p>
+<ul>
+<li>纯截图：最强的 GPT-4V 和 Gemini-Pro-Vision 也只有 5.26%–5.80%；</li>
+<li>只给 a11y tree：最强一批 LLM 为 2.37%–12.24%；</li>
+<li>GPT-4V 用 SoM 反而比「截图 + a11y
+tree」差。作者推测：桌面任务分辨率高、元素多（比如表格的每个单元格），编号框成了噪声；有些操作要坐标级精度，框表达不了。</li>
+<li>截图降采样后性能下降：分辨率是瓶颈之一。</li>
+</ul>
+<p>作者的判断是：纯截图虽然最差，<strong>长期看应该是最终形态</strong>——它不依赖每个应用都暴露好的结构树。</p>
+</section>
+<section id="动作空间模型做什么" class="level3">
+<h3>动作空间：模型「做」什么？</h3>
+<p>OSWorld 的动作空间是 <code>pyautogui</code>
+的鼠标键盘函数，加三个特殊动作[1]：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>动作</strong></th>
+<th style="text-align: left;"><strong>含义</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td
+style="text-align: left;"><code>click(x, y)</code>、<code>moveTo(x, y)</code>、<code>dragTo(x, y)</code></td>
+<td style="text-align: left;">按屏幕坐标点击、移动、拖拽</td>
+</tr>
+<tr>
+<td
+style="text-align: left;"><code>write('text')</code>、<code>press('enter')</code>、<code>hotkey('ctrl','c')</code></td>
+<td style="text-align: left;">打字、按键、组合键</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>scroll(±200)</code></td>
+<td style="text-align: left;">滚动</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>WAIT</code> / <code>FAIL</code> /
+<code>DONE</code></td>
+<td style="text-align: left;">等待 / 判定任务不可行 / 判定完成</td>
+</tr>
+</tbody>
+</table>
+<p>坐标动作覆盖人能做的所有键鼠操作，但要求模型输出准确的像素位置。这就是后面「grounding」一章的起点：SeeAct
+发现，GPT-4V 的文字计划如果由人工落到页面元素上，能在真实网站完成 51.1%
+的任务，而它自己做 grounding 时差距很大[2]。</p>
+</section>
+<section id="常见的osworld-xx是怎么算出来的" class="level3">
+<h3>常见的「OSWorld xx%」是怎么算出来的？</h3>
+<p><strong>1. 只看最后状态。</strong> 奖励函数
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="script">ℛ</mi><mo>:</mo><mi mathvariant="script">𝒮</mi><mo>×</mo><mi mathvariant="script">𝒜</mi><mo>→</mo><mo stretchy="false" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">\mathcal R:\mathcal S\times\mathcal A\to[0,1]</annotation></semantics></math>
+只在最后一步给分：最终状态满足任务目标得 1（部分达成可得小于 1
+的分），对不可行任务正确输出 <code>FAIL</code> 也得分，其余为 0[1]。</p>
+<p><strong>2. 每题一个检查脚本。</strong> 检查不是比对动作序列，而是去
+VM 里读结果：读应用内部文件、取浏览器 cookie、读当前 a11y tree 等。369
+个任务共用到 134
+个不同的评测函数[1]。每个任务还有一份初始状态配置，从「做了一半的工作」开始。</p>
+<p><strong>3. 分数受步数上限影响。</strong> OSWorld 原文的基线用
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi mathvariant="normal">max</mi></msub><mo>=</mo><mn>15</mn></mrow><annotation encoding="application/x-tex">T_{\max}=15</annotation></semantics></math>。UI-TARS
+在 15 步时 22.7，50 步时 24.6；同表 Claude 是 14.9 和
+22.0[3]。同一模型，步数一放宽分数就变。</p>
+<p><strong>4. 分数受基准版本影响。</strong> 2025-07 的 OSWorld-Verified
+修了 300+ 处问题（网页结构变化、指令歧义、评测脚本鲁棒性），并迁到 AWS
+并行评测（10+ 小时 → 几分钟）[4]。之后还有 OSWorld 2.0
+[待核]。不同版本的分数不能直接比。</p>
+<div class="key">
+<p><strong>一句话</strong>：CUA 是一个以「截图 / a11y tree →
+键鼠动作」为接口的 POMDP。选什么观测和动作，决定了 grounding
+由谁负责；benchmark
+分数只看最终状态，而且必须连同步数上限和基准版本一起读。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>SoM 让模型输出元素编号而不用输出坐标，听起来更容易。为什么在 OSWorld
+上 GPT-4V 用 SoM 反而比「截图 + a11y tree」差？</li>
+<li>看到「模型 A 在 OSWorld 上 40%，模型 B
+45%」，至少要先确认哪两件事才能比较？</li>
+<li>OSWorld 的奖励只在最后一步给。如果拿它直接做
+RL，会遇到什么问题？（第六章再展开）</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="一前史与-prompting" class="level2">
+<h2>一、前史与 Prompting</h2>
+<p>这一章回答「能力最早怎么 prompt 出来」。主线是：合成网页上的 RL → LLM
+读 HTML 做选择题 → VLM 看带编号的截图 → 发现瓶颈在 grounding。</p>
+<section id="前史miniwob-上的-rl2018.02" class="level3">
+<h3>1. 前史：MiniWoB++ 上的 RL（2018.02）</h3>
+<p><a href="https://arxiv.org/abs/1802.08802">Reinforcement Learning on
+Web Interfaces Using Workflow-Guided Exploration</a>（Liu et
+al. 2018）在 MiniWoB++ 和 World of Bits 这类合成网页小任务上训 RL
+agent[5]。它点出的问题后来一直没消失：</p>
+<ul>
+<li><strong>奖励稀疏</strong>：订机票、回邮件这类任务，一步错整条动作序列就作废，agent
+很难靠随机探索撞到成功。</li>
+<li><strong>常见做法是先模仿示范再 RL</strong>，但容易过拟合示范。</li>
+<li><strong>它的做法</strong>：从每条示范里归纳出高层 workflow（如「第 1
+步点文本框；第 2 步输入文字」），只允许探索满足 workflow
+的动作。样本效率比行为克隆高 100 倍以上。</li>
+</ul>
+<p><strong>稀疏奖励 + 长序列</strong> 这个难点，第六章 RL
+部分会再遇到。</p>
+</section>
+<section id="llm-读-htmlmind2web-与-mindact2023.06" class="level3">
+<h3>2. LLM 读 HTML：Mind2Web 与 MindAct（2023.06）</h3>
+<p><a href="https://arxiv.org/abs/2306.06070">Mind2Web</a>（Deng et
+al. 2023，OSU）是第一个面向「任意真实网站」的通用 web agent
+数据集；MindAct 是论文里配套提出的基线方法[6]。</p>
+<p><strong>数据集：每个实例三件套</strong></p>
+<ul>
+<li><strong>任务描述</strong>：只写高层目标，不给逐步指令。</li>
+<li><strong>动作序列</strong>：每步是一对（目标元素，操作）。操作只有三种：<code>Click</code>（含
+Hover、回车）、<code>Type</code>、<code>Select Option</code>，后两种带一个值。</li>
+<li><strong>网页快照</strong>：原始 HTML（MHTML）、带布局和截图的 DOM
+快照、网络流量（HAR）、完整交互轨迹，可离线回放。</li>
+</ul>
+<p><strong>采集流程</strong>：5 个一级领域细分成 31
+个二级领域，每个领域挑 3–5 个美国热门网站，共 137
+个。众包标注员提任务（用 ChatGPT
+生成种子任务启发，但不许照抄），再用基于 Playwright
+的工具演示——每步先在浏览器里点选元素，再确认操作。作者逐条核验：2,411
+个任务保留 2,350 个，其中 390 个改了任务描述、187 个删了多余步骤。</p>
+<p><strong>评测是离线、逐步的</strong>：每一步都给模型真实的历史动作，单独判这一步对不对[6]。具体说，第
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+步的输入是标注时录下的第
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+页快照 + 标注员前
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t-1</annotation></semantics></math>
+步的动作；模型的预测只拿来和标注比对，<strong>不执行、不改变页面</strong>，第
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">t+1</annotation></semantics></math>
+步照样用录好的下一页。所以这不是
+rollout，而是对每一步做一次分类，再汇总：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Task SR</mtext><mo>=</mo><mfrac><mn>1</mn><mrow><mo stretchy="false" form="prefix">|</mo><mtext mathvariant="normal">tasks</mtext><mo stretchy="false" form="prefix">|</mo></mrow></mfrac><munder><mo>∑</mo><mtext mathvariant="normal">task</mtext></munder><mspace width="0.222em"></mspace><munderover><mo>∏</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></munderover><mn mathvariant="bold">𝟏</mn><mrow><mo stretchy="true" form="prefix">[</mo><msub><mover><mi>a</mi><mo accent="true">̂</mo></mover><mi>t</mi></msub><mo>=</mo><msubsup><mi>a</mi><mi>t</mi><mo>⋆</mo></msubsup><mo>∣</mo><msubsup><mi>s</mi><mi>t</mi><mo>⋆</mo></msubsup><mo>,</mo><mspace width="0.222em"></mspace><msubsup><mi>a</mi><mrow><mo>&lt;</mo><mi>t</mi></mrow><mo>⋆</mo></msubsup><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">
+\text{Task SR}=\frac{1}{|\text{tasks}|}\sum_{\text{task}}\ \prod_{t=1}^{T}\mathbf 1\left[\hat a_t=a_t^\star \mid s_t^\star,\ a_{&lt;t}^\star\right]
+</annotation></semantics></math></p>
+<p>网页本身不需要能交互。代价是：模型在某一步错了，不会走偏、也没机会补救；另一条正确路径也无法被认可。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>指标</strong></th>
+<th style="text-align: left;"><strong>定义</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Element Accuracy</td>
+<td style="text-align: left;">选中的元素是否在可接受元素集合里</td>
+</tr>
+<tr>
+<td style="text-align: left;">Operation F1</td>
+<td style="text-align: left;">操作（含输入值）的 token 级 F1</td>
+</tr>
+<tr>
+<td style="text-align: left;">Step SR</td>
+<td style="text-align: left;">元素和操作都对，这一步才算成功</td>
+</tr>
+<tr>
+<td style="text-align: left;">Task SR</td>
+<td style="text-align: left;">所有步都成功，整个任务才算成功</td>
+</tr>
+</tbody>
+</table>
+<p>测试集按泛化难度切三份：<strong>Cross-Task</strong>（252
+个任务，网站训练时见过）、<strong>Cross-Website</strong>（177
+个任务，网站没见过但领域见过）、<strong>Cross-Domain</strong>（912
+个任务，Information 和 Service 两个一级领域整体留出）。训练集 1,009
+个任务。</p>
+<p><strong>MindAct：小 LM 排序 + 大 LM 做选择题</strong></p>
+<p>真实网页的原始 HTML 塞不进
+LLM。先用启发式只保留可见、有语义的元素，平均元素数从 1,135 降到
+580，目标元素仍保留 94.7%。然后分两阶段：</p>
+<ol type="1">
+<li><strong>候选生成</strong>：DeBERTa-base（86M）做 cross-encoder。查询
+= 任务描述 + 已执行动作；每个元素表示成「标签 + 文本 + 关键属性 +
+父子元素文本」。训练时目标元素为正例、随机采负例，sigmoid +
+二元交叉熵；推理时给页面所有元素打分，取 top-50。Recall@50 为 88.9% /
+85.3% / 85.7%（三个测试集）。</li>
+<li><strong>动作预测</strong>：用候选元素及其邻居裁出一段 HTML 交给
+LLM。<strong>不让 LLM 生成目标元素，而是做多选题</strong>：每组最多 5
+个候选 + 一个 <code>None</code> 选项。top-50
+分成多组；一轮下来选中多于一个，就把选中的重新分组再选，直到只剩一个或全部选
+<code>None</code>。操作和输入值由 LLM 直接生成。Flan-T5
+用标准语言模型目标微调；GPT-3.5 / GPT-4 用 in-context 示例。</li>
+</ol>
+<p><strong>当时的基模与训练</strong></p>
+<ul>
+<li><strong>没有视觉</strong>：MindAct
+只用网页的文本（HTML）。论文发布于 2023-06-09，早于 GPT-4V system
+card（2023-09-25）[7]。数据集里存了渲染快照，作者把「利用视觉信息」列为未来方向。</li>
+<li><strong>基模没有专门训过这个能力</strong>：Flan-T5-XL
+不微调（零样本）基本做不了这个任务；GPT-3.5 用 3
+个示例时元素准确率只有约 20%，常常选
+<code>None</code>。能力来自在训练集（1,009 个任务）上微调。</li>
+<li><strong>超参</strong>：DeBERTa-v3-base 候选排序，batch 32、5
+epoch、lr
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">3\times10^{-5}</annotation></semantics></math>，用
+Sentence-Transformers 的 cross-encoder 实现；Flan-T5（base / large /
+XL）动作预测，batch 32、5 epoch、lr
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">5\times10^{-5}</annotation></semantics></math>，全参微调；GPT-3.5
+/ GPT-4 温度 0、3 个示例。XL 和 large 在 4×A100 80GB 上训，其余单卡
+A6000。</li>
+<li><strong>离线评测的代价</strong>：一个任务常有多条正确路径，但数据只记录了一条；模型走另一条路时动作不在缓存里，会被误判为失败。作者把同一页面上的等价元素都算作正确，只能部分缓解。</li>
+</ul>
+<p><strong>结果</strong>（Step SR，Cross-Task / Cross-Website /
+Cross-Domain）：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>方法</strong></th>
+<th style="text-align: left;"><strong>Step SR</strong></th>
+<th style="text-align: left;"><strong>Task
+SR（Cross-Task）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">生成式基线（Flan-T5-base
+直接生成目标元素）</td>
+<td style="text-align: left;">17.5 / 11.0 / 11.9</td>
+<td style="text-align: left;">0.0</td>
+</tr>
+<tr>
+<td style="text-align: left;">MindAct + Flan-T5-XL（微调）</td>
+<td style="text-align: left;">52.0 / 38.9 / 39.6</td>
+<td style="text-align: left;">5.2</td>
+</tr>
+<tr>
+<td style="text-align: left;">MindAct + GPT-4（in-context，每份 50
+任务、top-10 候选）</td>
+<td style="text-align: left;">36.2 / 30.1 / 26.4</td>
+<td style="text-align: left;">2.0</td>
+</tr>
+</tbody>
+</table>
+<p>两点结论：</p>
+<ul>
+<li><strong>把元素选择改成多选题，比让模型生成元素好得多</strong>（同为
+Flan-T5-base，Step SR 41.0 vs 17.5）。</li>
+<li><strong>单步能对一半，整题只对 5%
+左右</strong>：只要错一步整题就算失败，长序列的错误会累积。</li>
+</ul>
+<p>同期的 <a href="https://arxiv.org/abs/2307.13854">WebArena</a>（Zhou
+et al. 2023）搭了四类可交互的自托管网站，按功能正确性检查结果：最好的
+GPT-4 agent 端到端成功率 14.41%，人类 78.24%[8]。（细节放第四章。）</p>
+</section>
+<section id="插曲2023-年的全景" class="level3">
+<h3>插曲：2023 年的全景</h3>
+<p>引用数取自 Semantic Scholar（2026-11-26
+查询），只作影响力的粗略参考。</p>
+<p><strong>同期的 benchmark / 数据集</strong>（按引用数排）</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>名称</strong></th>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>场景</strong></th>
+<th style="text-align: left;"><strong>环境 / 评测</strong></th>
+<th style="text-align: right;"><strong>引用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">WebArena</td>
+<td style="text-align: left;">2023.07</td>
+<td style="text-align: left;">Web</td>
+<td style="text-align: left;">自托管可交互网站，查最终结果</td>
+<td style="text-align: right;">2613</td>
+</tr>
+<tr>
+<td style="text-align: left;">AgentBench</td>
+<td style="text-align: left;">2023.08</td>
+<td style="text-align: left;">8 个环境的 LLM-as-agent 综合</td>
+<td style="text-align: left;">交互式</td>
+<td style="text-align: right;">1727</td>
+</tr>
+<tr>
+<td style="text-align: left;">Mind2Web</td>
+<td style="text-align: left;">2023.06</td>
+<td style="text-align: left;">真实网站</td>
+<td style="text-align: left;">离线快照，逐步比对</td>
+<td style="text-align: right;">1722</td>
+</tr>
+<tr>
+<td style="text-align: left;">WebShop</td>
+<td style="text-align: left;">2022.07</td>
+<td style="text-align: left;">模拟电商</td>
+<td style="text-align: left;">可交互，按商品属性自动打分</td>
+<td style="text-align: right;">1718</td>
+</tr>
+<tr>
+<td style="text-align: left;">GAIA</td>
+<td style="text-align: left;">2023.11</td>
+<td style="text-align: left;">通用助手问答</td>
+<td style="text-align: left;">只看最终答案</td>
+<td style="text-align: right;">1475</td>
+</tr>
+<tr>
+<td style="text-align: left;">Android in the Wild (AitW)</td>
+<td style="text-align: left;">2023.07</td>
+<td style="text-align: left;">Android</td>
+<td style="text-align: left;">离线演示数据：715k 条轨迹、30k 条指令、8
+种设备</td>
+<td style="text-align: right;">429</td>
+</tr>
+<tr>
+<td style="text-align: left;">MiniWoB++</td>
+<td style="text-align: left;">2018.02</td>
+<td style="text-align: left;">合成网页小任务</td>
+<td style="text-align: left;">可交互，环境内置奖励</td>
+<td style="text-align: right;">397</td>
+</tr>
+</tbody>
+</table>
+<p>AitW
+值得单独记一句：它的动作不是「点某个元素」，而是精确手势（如横向滑动轮播图），必须从视觉外观推断能做什么[9]。</p>
+<p><strong>同期的方法</strong>：除了 MindAct，2023 年还有两条线。</p>
+<ul>
+<li><strong>HTML + 代码</strong>：Google 的
+WebAgent（2023.07）把指令拆成子指令，用专门预训练的 HTML-T5 把长 HTML
+摘成片段，再让 Flan-U-PaLM <strong>生成 Python
+程序</strong>去操作网站[10]。这是「用代码当动作」的早期例子（第七章）。</li>
+<li><strong>纯像素</strong>：Google 的
+Pix2Act（2023.05）只看截图、只用通用键鼠动作，基于 Pix2Struct
+的像素预训练，首次在 MiniWoB++
+上超过众包人类[11]；WebGUM（2023.05）同时看截图和 HTML，离线训练在
+MiniWoB 上超过此前最好的离线方法 45.8%[12]。<strong>纯像素 agent 在 2023
+年就有，但只在 MiniWoB 这种简单合成环境里成立</strong>，真实网站仍然靠
+HTML。</li>
+</ul>
+<p>开源 VLM 基模当时到了什么程度，放在第二章。</p>
+</section>
+<section id="vlm-看截图set-of-mark2023.10" class="level3">
+<h3>3. VLM 看截图：Set-of-Mark（2023.10）</h3>
+<p><a href="https://arxiv.org/abs/2310.11441">Set-of-Mark
+Prompting</a>（Yang et al. 2023，Microsoft 等）本身不是 GUI
+论文，是一个通用的视觉 prompting 方法[13]。</p>
+<p><strong>动机</strong>：GPT-4V
+的视觉理解很强，但细粒度定位很弱——让它直接输出一串坐标基本不准。作者认为，让
+LLM
+在文本里吐坐标数字，既别扭，也用不上视觉编码器本身的空间能力。所以换个方向：<strong>不改模型，改输入图片</strong>，在图上画出「说得出口」的标记。</p>
+<p><strong>流程四步</strong></p>
+<ol type="1">
+<li><strong>切区域</strong>：用现成的分割模型把图像切成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+个区域，表示为
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+张二值掩码
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><msup><mo stretchy="false" form="postfix">}</mo><mrow><mi>K</mi><mo>×</mo><mi>H</mi><mo>×</mo><mi>W</mi></mrow></msup></mrow><annotation encoding="application/x-tex">R\in\{0,1\}^{K\times H\times W}</annotation></semantics></math>。按需求选工具：MaskDINO（精度高）、SEEM（开放词表）、SAM
+/ Semantic-SAM（可切到物体局部）。</li>
+<li><strong>选标记类型</strong>：主要用数字或字母——占地小，GPT-4V 能靠
+OCR
+认出来；框和掩码边界作为辅助。标记要避开和图像内容冲突：满是数字的算术图不用数字，文档截图不用字母。</li>
+<li><strong>放标记位置</strong>：直接放在掩码中心会重叠（两个物体中心挨着、凹形区域中心落在外面）。他们的分配算法是：
+<ul>
+<li>按面积从小到大排序，先放小区域；</li>
+<li>第
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+个掩码先扣掉前
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">k-1</annotation></semantics></math>
+个已覆盖的部分；</li>
+<li>对剩下的掩码做<strong>距离变换</strong>，取「离边界最远」的点放标记；</li>
+<li>区域太小、标记会盖住整个区域时，把标记稍微挪到区域外。</li>
+</ul></li>
+<li><strong>提问</strong>：可以照常提问（不提标记），也可以在文字里直接引用标记（「3
+号里的水果能放进 2 号吗？」）。</li>
+</ol>
+<p><strong>实验</strong>：不训练任何模型。当时没有 GPT-4V
+API，作者是手动往 ChatGPT
+网页里贴图测的，每张图开新对话，所以每个任务只测了约 100
+张图的子集。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>任务（数据集）</strong></th>
+<th style="text-align: left;"><strong>GPT-4V 直接输出坐标</strong></th>
+<th style="text-align: left;"><strong>GPT-4V + SoM</strong></th>
+<th style="text-align: left;"><strong>专用模型参考</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">指代理解 REC（RefCOCOg，ACC@0.5）</td>
+<td style="text-align: left;">25.7</td>
+<td style="text-align: left;">86.4</td>
+<td style="text-align: left;">PolyFormer 85.8*、Grounding DINO
+86.1*</td>
+</tr>
+<tr>
+<td style="text-align: left;">指代分割 RES（RefCOCOg，mIoU）</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">75.6</td>
+<td style="text-align: left;">PolyFormer 67.2（同子集）</td>
+</tr>
+<tr>
+<td style="text-align: left;">短语定位（Flickr30K，R@1）</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">89.2</td>
+<td style="text-align: left;">Grounding DINO 90.5</td>
+</tr>
+<tr>
+<td style="text-align: left;">通用分割分类（COCO，precision）</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">75.7</td>
+<td style="text-align: left;">MaskDINO 80.7（给 GT 框）</td>
+</tr>
+</tbody>
+</table>
+<p>* 为原论文在完整验证集上的数字，与 SoM 的子集结果不完全可比。</p>
+<p>两个消融值得记：</p>
+<ul>
+<li><strong>标记类型</strong>：Flickr30K 上「数字 + 掩码」84.4，再加框
+89.2。</li>
+<li><strong>区域来源决定上限</strong>：RefCOCOg 上用 MaskDINO 切的掩码
+75.6，换成真值掩码 90.1。<strong>SoM
+的效果被「候选区域切得准不准」卡住</strong>——和 MindAct
+被候选召回率卡住是同一个结构。</li>
+</ul>
+<p><strong>本质</strong>：把 grounding
+从「回归坐标」改成「在候选区域里做分类」。模型只需要说出编号，定位精度交给外部的候选生成器。</p>
+<p><strong>搬到 GUI 上的变化</strong>：GUI
+里候选区域一般不用分割模型，而用 DOM、XML 或 a11y tree
+里现成的元素框（AppAgent、OSWorld 的 SoM
+设定）。但后来两篇评测都发现它在 GUI 上不总是有效：</p>
+<ul>
+<li>SeeAct：SoM 式图像标注比「HTML 文本选项 + 截图」最多低 10
+个点[2]；</li>
+<li>OSWorld：GPT-4V 用 SoM 反而比「截图 + a11y
+tree」差，因为桌面元素太密（表格的每个单元格都要标号），而且有些操作要坐标级精度，框表达不了[1]。</li>
+</ul>
+</section>
+<section id="附手机端appagent-与-mobile-agent2023.122024.01"
+class="level3">
+<h3>4.（附）手机端：AppAgent 与 Mobile-Agent（2023.12–2024.01）</h3>
+<p>附属小节：两篇本质上是同一批基模能力（GPT-4V、外部检测器）在手机上的应用，不改变主线。</p>
+<p>两篇代表了手机端的两种做法：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;"><strong>AppAgent</strong>[14]</th>
+<th style="text-align: left;"><strong>Mobile-Agent</strong>[15]</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">时间</td>
+<td style="text-align: left;">2023.12</td>
+<td style="text-align: left;">2024.01</td>
+</tr>
+<tr>
+<td style="text-align: left;">观测</td>
+<td style="text-align: left;">截图 + App 的 XML（交互元素列表）</td>
+<td style="text-align: left;">只用截图</td>
+</tr>
+<tr>
+<td style="text-align: left;">定位</td>
+<td style="text-align: left;">按 XML
+给每个元素编号，半透明数字叠在截图上</td>
+<td
+style="text-align: left;">外接视觉感知工具识别、定位屏幕上的文字和图标</td>
+</tr>
+<tr>
+<td style="text-align: left;">动作</td>
+<td
+style="text-align: left;"><code>Tap(element:int)</code>、<code>Long_press(element:int)</code>、<code>Swipe(element, direction, dist)</code>
+等基本函数</td>
+<td style="text-align: left;">按定位结果逐步操作</td>
+</tr>
+<tr>
+<td style="text-align: left;">特点</td>
+<td style="text-align: left;">先自主探索或看人类示范，生成每个 App
+的知识库，执行时查阅；测了 10 个 App 的 50 个任务</td>
+<td style="text-align: left;">不依赖 XML
+等系统元数据，换系统不用定制；提出 Mobile-Eval</td>
+</tr>
+</tbody>
+</table>
+<p>AppAgent 是 SoM 思路在手机上的直接应用；Mobile-Agent
+走「纯视觉」，但定位仍交给外部检测工具，不是模型自己做。</p>
+</section>
+<section id="seeact瓶颈在-grounding2024.01" class="level3">
+<h3>5. SeeAct：瓶颈在 grounding（2024.01）</h3>
+<p><a href="https://arxiv.org/abs/2401.01614">GPT-4V(ision) is a
+Generalist Web Agent, if Grounded</a>（Zheng et al. 2024）把 web agent
+拆成两步：<strong>动作生成</strong>（用文字描述下一步要做什么）和
+<strong>grounding</strong>（把这句话落到页面上的具体元素）[2]。</p>
+<ul>
+<li><strong>如果 grounding 由人工完成</strong>（oracle
+grounding），GPT-4V 在真实网站上能完成 51.1% 的任务，远高于 GPT-4
+文本模型的 13.3% 和 FLAN-T5 的 8.9%。</li>
+<li>它比较了三种自动 grounding：</li>
+</ul>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>策略</strong></th>
+<th style="text-align: left;"><strong>做法</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">元素属性</td>
+<td style="text-align: left;">让模型描述目标元素的类型和文字，再在 DOM
+里启发式搜索匹配</td>
+</tr>
+<tr>
+<td style="text-align: left;">文本选项</td>
+<td style="text-align: left;">把候选 HTML
+元素列成选项，模型结合截图做选择（同时用 HTML 和视觉）</td>
+</tr>
+<tr>
+<td style="text-align: left;">图像标注</td>
+<td style="text-align: left;">在截图上画编号（即 SoM），模型选编号</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>最好的策略（同时用 HTML 和视觉）仍比 oracle 低 20–30
+个点</strong>；SoM 式图像标注比它最多再低 10 个点。</li>
+</ul>
+<p><strong>结论</strong>：GPT-4V 已经会规划，卡在「把计划落到像素 /
+元素上」。</p>
+<p><strong>SeeAct 的在线评测</strong>：在 Mind2Web 离线评测之外，它用
+Playwright 做了一个在线评测工具，让 agent
+直接在线上真实网站执行动作；只做不需要登录的任务，并人工盯着，防止下单、改资料这类有影响的操作。在三个测试集里抽了
+90
+个任务（网站改版导致失效的会重抽）。结果是<strong>在线的整任务成功率明显高于离线</strong>——作者的解释正是离线评测只认一条参考路径，会低估成功率[2]。</p>
+<p><strong>和 WebArena 的结论对得上</strong>：两边都用 GPT-4
+系模型当基线，都发现整任务成功率远低于人类，也都指向「离线逐步比对不够，要在真实可交互环境里看结果」。分歧在归因：WebArena
+认为缺的是探索和失败恢复，SeeAct 认为缺的是 grounding。</p>
+<p>同月的 <a href="https://arxiv.org/abs/2401.13919">WebVoyager</a>（He
+et al. 2024）在 15 个真实网站上做端到端多模态 agent，任务成功率
+59.1%；它还用 GPT-4V 自动判定任务是否完成，与人工判断一致率
+85.3%[16]。<strong>用 VLM 当裁判</strong>这个做法，第六章讲 reward
+时会再出现。</p>
+</section>
+<section id="小结prompting-时代谁负责-grounding" class="level3">
+<h3>小结：Prompting 时代谁负责 grounding？</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>阶段</strong></th>
+<th style="text-align: left;"><strong>模型看到的</strong></th>
+<th style="text-align: left;"><strong>「点哪里」由谁解决</strong></th>
+<th style="text-align: left;"><strong>代表</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">RL 前史</td>
+<td style="text-align: left;">合成网页 DOM</td>
+<td style="text-align: left;">小策略网络 + 示范约束</td>
+<td style="text-align: left;">MiniWoB++</td>
+</tr>
+<tr>
+<td style="text-align: left;">LLM + HTML</td>
+<td style="text-align: left;">过滤后的 HTML 候选</td>
+<td style="text-align: left;">小 LM 排序 + LLM 多选</td>
+<td style="text-align: left;">MindAct</td>
+</tr>
+<tr>
+<td style="text-align: left;">VLM + 编号</td>
+<td style="text-align: left;">截图 + 编号框</td>
+<td style="text-align: left;">外部结构（DOM / XML / a11y）给编号</td>
+<td style="text-align: left;">SoM、AppAgent</td>
+</tr>
+<tr>
+<td style="text-align: left;">VLM + 检测器</td>
+<td style="text-align: left;">截图</td>
+<td style="text-align: left;">外部 OCR / 图标检测</td>
+<td style="text-align: left;">Mobile-Agent</td>
+</tr>
+<tr>
+<td style="text-align: left;">诊断</td>
+<td style="text-align: left;">截图 + HTML</td>
+<td style="text-align: left;">人工 oracle vs 自动策略，差 20–30 点</td>
+<td style="text-align: left;">SeeAct</td>
+</tr>
+</tbody>
+</table>
+<p><strong>2023 年的整体格局</strong>：</p>
+<ul>
+<li><strong>观测以文本为主</strong>：真实网站上的 agent 几乎都读 HTML /
+a11y tree；纯像素 agent（Pix2Act、WebGUM）只在 MiniWoB
+这类合成环境里成立。原因是 VLM 还不够：开源模型分辨率低、没见过
+GUI；GPT-4V 到 2023-09 才出现，且自己定位很差。</li>
+<li><strong>动作以「选元素」为主</strong>：元素 ID、候选多选、SoM
+编号；直接输出坐标的很少。用代码当动作（WebAgent）是少数。</li>
+<li><strong>评测以离线为主</strong>：Mind2Web、AitW
+都是录好的演示数据，逐步比对。可交互、查最终结果的环境（WebShop、WebArena）是少数，其中
+WebArena 是真实网站规模的第一个（见第四章）。</li>
+</ul>
+<div class="key">
+<p><strong>一句话</strong>：Prompting
+时代，通用模型的规划已经够用；「点哪里」一直靠外部结构（HTML 候选、XML
+编号、检测器）兜底。SeeAct 量出了没有兜底时的差距——这就是第三章
+grounding 预训练要补的东西。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>MindAct 和 AppAgent
+都把「点哪里」变成了选择题。两者的候选分别从哪来？</li>
+<li>SeeAct 的 51.1%
+是在什么条件下测出来的？这个数字说明了什么，没说明什么？</li>
+<li>MiniWoB++ 时代的 RL 卡在哪里？workflow 约束是怎么缓解的？</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="二基模线里程碑与-gui-专门预训练" class="level2">
+<h2>二、基模线：里程碑与 GUI 专门预训练</h2>
+<p>CUA 的每一次跳变，背后几乎都是基模的跳变。本章只保留和 CUA
+直接相关的两件事：谁是当时 benchmark 的基线，以及专门为 GUI
+做的预训练。视觉编码器、分辨率、像素信息是否无损、grounding
+的通用做法，拆到了单独的 <strong>VLM 笔记</strong>（<a
+href="https://claude.ai/artifact/ByWHgFhFz9GTtMnnCxLMC7">网页版</a>，本地
+http://127.0.0.1:8790/VLM/）。</p>
+<section id="基模发布里程碑谁是当时的基线" class="level3">
+<h3>1. 基模发布里程碑：谁是当时的基线？</h3>
+<p>日期取自各家官方发布页；「被谁当基线」只列本笔记已读过的论文，后续章节逐步补。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>日期</strong></th>
+<th style="text-align: left;"><strong>基模</strong></th>
+<th style="text-align: left;"><strong>对 CUA 的意义</strong></th>
+<th style="text-align: left;"><strong>当基线 / 骨干的工作</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">2023-03-14</td>
+<td style="text-align: left;">GPT-4 [17]</td>
+<td style="text-align: left;">最强文本推理；agent 读 HTML / a11y
+tree</td>
+<td style="text-align: left;">Mind2Web（3
+示例）、WebArena（14.41%）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2023-09-25</td>
+<td style="text-align: left;">GPT-4V system card [7]</td>
+<td style="text-align: left;">图像输入，但自己定位很差（RefCOCOg
+直接输出坐标 25.7）</td>
+<td style="text-align: left;">SoM（只能在 ChatGPT 网页里手动测）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2023-11-06</td>
+<td style="text-align: left;">DevDay：GPT-4 Turbo with vision 进 API
+[18]</td>
+<td style="text-align: left;">VLM 可以程序化调用，agent 才能批量跑</td>
+<td
+style="text-align: left;">SeeAct、VisualWebArena（gpt-4-1106-vision-preview）、OSWorld</td>
+</tr>
+<tr>
+<td style="text-align: left;">2023-12-06</td>
+<td style="text-align: left;">Gemini 1.0 [19]</td>
+<td style="text-align: left;">第二家闭源多模态</td>
+<td
+style="text-align: left;">VisualWebArena（Gemini-Pro）、OSWorld（Gemini-Pro-Vision）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024-03-04</td>
+<td style="text-align: left;">Claude 3 [20]</td>
+<td style="text-align: left;">第三家闭源多模态</td>
+<td style="text-align: left;">OSWorld（Claude-3 Opus）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024-05-13</td>
+<td style="text-align: left;">GPT-4o [21]</td>
+<td style="text-align: left;">OSWorld v2 补测：a11y tree 11.36%、纯截图
+5.03%，没有超过 GPT-4 / GPT-4V</td>
+<td style="text-align: left;">OSWorld</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024-06-21</td>
+<td style="text-align: left;">Claude 3.5 Sonnet [22]</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">待补</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024-09-12</td>
+<td style="text-align: left;">o1 [23]</td>
+<td style="text-align: left;">推理模型</td>
+<td style="text-align: left;">待补</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024-10-22</td>
+<td style="text-align: left;">Claude 3.5 Sonnet（new）+ computer use
+[24]</td>
+<td style="text-align: left;">首个公开 beta 的前沿 computer use；OSWorld
+仅截图 14.9%</td>
+<td style="text-align: left;">UI-TARS 的对比基线</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-01-23</td>
+<td style="text-align: left;">OpenAI CUA / Operator [25]</td>
+<td style="text-align: left;">GPT-4o 视觉 + RL 推理；OSWorld 38.1%（200
+步）</td>
+<td style="text-align: left;">UI-TARS-1.5 的对比基线</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-01-26</td>
+<td style="text-align: left;">Qwen2.5-VL [26]</td>
+<td style="text-align: left;">开源、原生分辨率、框和点定位、原生
+computer / phone use；自报 OSWorld 8.83、ScreenSpot 87.1、ScreenSpot-Pro
+43.6</td>
+<td style="text-align: left;">OpenCUA（7B / 32B / 72B 骨干）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-04-16</td>
+<td style="text-align: left;">o3 [27]</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">待补</td>
+</tr>
+</tbody>
+</table>
+<p>开源一侧在 2023 年被拿来当基线的：Flan-T5（Mind2Web）、CogVLM /
+CogAgent、IDEFICS-80B（VisualWebArena）、Mixtral、Llama-3、CogAgent（OSWorld）。在
+VisualWebArena 上这些开源 VLM 都在 1% 左右或以下（见第四章）。</p>
+<p><strong>读法</strong>：2023 年的 CUA 论文几乎都是「新 benchmark + 用
+GPT-4 / GPT-4V
+跑一遍」；基线换成谁，往往决定了那篇论文能得出什么结论。</p>
+</section>
+<section id="读结构还是读像素gui-专门预训练" class="level3">
+<h3>2. 读结构还是读像素：GUI 专门预训练</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>工作</strong></th>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>输入</strong></th>
+<th style="text-align: left;"><strong>预训练目标</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">MarkupLM（Microsoft）</td>
+<td style="text-align: left;">2021.10</td>
+<td style="text-align: left;">HTML / XML 文本</td>
+<td
+style="text-align: left;">文本和标记联合预训练，面向网页类文档理解[28]</td>
+</tr>
+<tr>
+<td style="text-align: left;">Pix2Struct（Google）</td>
+<td style="text-align: left;">2022.10</td>
+<td style="text-align: left;">网页截图</td>
+<td style="text-align: left;">把遮挡后的截图解析成简化
+HTML；可变分辨率输入[29]</td>
+</tr>
+<tr>
+<td style="text-align: left;">HTML-T5（Google，WebAgent 内）</td>
+<td style="text-align: left;">2023.07</td>
+<td style="text-align: left;">长 HTML</td>
+<td style="text-align: left;">局部 + 全局注意力，长跨度去噪目标[10]</td>
+</tr>
+<tr>
+<td style="text-align: left;">CogAgent</td>
+<td style="text-align: left;">2023.12</td>
+<td style="text-align: left;">截图</td>
+<td style="text-align: left;">用大规模 GUI 和 OCR
+数据继续预训练[30]</td>
+</tr>
+<tr>
+<td style="text-align: left;">ScreenAI（Google）</td>
+<td style="text-align: left;">2024.02</td>
+<td style="text-align: left;">截图</td>
+<td style="text-align: left;">PaLI 架构 + Pix2Struct
+的灵活切块；核心任务是「屏幕标注」：识别 UI 元素的类型和位置[31]</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pix2Struct 的思路最关键</strong>：网页天然带着 HTML，HTML
+就是截图的免费结构化标注。用 HTML 监督像素，后来 SeeClick、OS-Atlas 等
+grounding 数据管线（第三章）都沿用这个思路。</p>
+<div class="key">
+<p><strong>一句话</strong>：2023 年的 CUA 论文几乎都是「新 benchmark +
+用 GPT-4 / GPT-4V 跑一遍」，GPT-4V 进 API（2023-11）才让 agent
+能批量评测；GUI 专门预训练的关键思路是用网页 HTML
+监督截图（Pix2Struct）。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>为什么 GPT-4V 进 API 比 GPT-4V 发布对 CUA 研究更关键？</li>
+<li>Pix2Struct 的预训练数据为什么「免费」？</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="三grounding-与感知数据" class="level2">
+<h2>三、Grounding 与感知数据</h2>
+<section id="gui-上的输准像素" class="level3">
+<h3>1. GUI 上的「输准像素」</h3>
+<p>CUA 的核心能力是把一句话落到屏幕上的一个像素位置。通用的部分——patch
+内的位置怎么编码、哪些环节丢信息、坐标表示怎么演化、预训练里怎样放位置监督——写在
+<strong>VLM 笔记</strong>（<a
+href="https://claude.ai/artifact/ByWHgFhFz9GTtMnnCxLMC7">网页版</a>）第四、五章。这里只记
+GUI 特有的事实。</p>
+<p><strong>目标到底有多小。</strong> ScreenSpot-Pro
+里目标元素平均只占截图面积的 0.07%，ScreenSpot 是 2.01%[32]。按 4K
+屏（3840×2160）粗算，0.07% 约等于边长 76
+像素的方块，而这只是平均值。GUI-Actor 的作者也承认：Qwen2-VL 的视觉
+token 是 28×28 像素，小于 10×10 像素的图标「可能表示不充分」，在 CAD
+这类专业软件里尤其明显[33]。</p>
+<p><strong>监督怎么和视觉 token 对齐：三派做法。</strong></p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>做法</strong></th>
+<th style="text-align: left;"><strong>监督的粒度</strong></th>
+<th style="text-align: left;"><strong>代表</strong></th>
+<th style="text-align: left;"><strong>局限</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">文本坐标</td>
+<td
+style="text-align: left;"><strong>像素级</strong>：答案就是像素数值，按数字
+token 做交叉熵</td>
+<td
+style="text-align: left;">SeeClick、UGround、Qwen2.5-VL、UI-TARS</td>
+<td style="text-align: left;">交叉熵不懂距离：把 512 写成 513 和写成 900
+罚得一样重；RL 阶段的高斯奖励（GUI-G²，第六章）正是为补上「距离」</td>
+</tr>
+<tr>
+<td style="text-align: left;">补丁注意力</td>
+<td
+style="text-align: left;"><strong>补丁级</strong>：凡与标注框有重叠的补丁都记为正例（框坐标按补丁网格向外取整），注意力分布与归一化后的掩码之间用
+KL 散度</td>
+<td style="text-align: left;">GUI-Actor</td>
+<td style="text-align: left;">精度上限就是一个补丁（28
+像素）；用验证器在多个候选里挑</td>
+</tr>
+<tr>
+<td style="text-align: left;">放大再定位</td>
+<td
+style="text-align: left;">不改监督，改输入：把候选区域裁出来<strong>重新编码</strong>，让目标占更多补丁</td>
+<td style="text-align: left;">ScreenSeekeR（免训练，ScreenSpot-Pro
+18.9→48.1）、ZoomClick（免训练，UI-Venus-72B 在 ScreenSpot-Pro 上
+73.1）[32][34]</td>
+<td style="text-align: left;">多次前向，延迟增加</td>
+</tr>
+</tbody>
+</table>
+<p><strong>评测本身的容差。</strong> ScreenSpot
+一类基准判对的标准是<strong>预测点落在目标元素框内</strong>，所以「点准」需要的精度是元素大小，不是单个像素。元素比补丁大时，补丁级信息够用；元素比补丁小时，要么提高分辨率或放大重看，要么依赖模型从补丁特征里读出补丁内部的位置。</p>
+<div class="key">
+<p><strong>一句话</strong>：GUI 目标极小（ScreenSpot-Pro 平均只占截图
+0.07%），而一个视觉 token 覆盖约 28×28
+像素；对齐监督有三派：文本坐标（像素级）、补丁注意力（补丁级，GUI-Actor）、放大再定位（ScreenSeekeR、ZoomClick）。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>ScreenSpot-Pro 的目标平均多大？和一个视觉 token 比呢？</li>
+<li>GUI-Actor 的补丁级监督是怎么构造正例的？</li>
+</ol>
+</div>
+</section>
+<section id="grounding-数据seeclick-os-atlas-uground2024.012024.10"
+class="level3">
+<h3>2. Grounding 数据：SeeClick → OS-Atlas /
+UGround（2024.01–2024.10）</h3>
+<p>三篇回答同一个问题：<strong>截图 + 一句描述 →
+坐标</strong>，这种训练数据从哪来、要多少？共同的答案是：<strong>网页自带
+HTML，HTML 就是截图的免费标注</strong>（第二章 Pix2Struct
+的思路），再想办法补上桌面和手机。</p>
+<section id="seeclick2024.01南京大学-上海-ai-lab" class="level4">
+<h4>SeeClick（2024.01，南京大学 + 上海 AI Lab）</h4>
+<p><a href="https://arxiv.org/abs/2401.10935">SeeClick</a>（Cheng et
+al. 2024）[35]的出发点：通用 VLM 说自己会在自然图像上定位，但放到 GUI
+上很差，<strong>GUI grounding 是纯视觉 agent 的关键瓶颈</strong>。</p>
+<ul>
+<li><strong>坐标格式</strong>：之前 Pix2Seq、Pix2Act 等把图像切成 1,000
+个 bin、新增 <code>&lt;p0&gt;</code>…<code>&lt;p999&gt;</code>
+词表；SeeClick 改为直接把数字当自然语言，输出如
+<code>click (0.49, 0.40)</code> 的相对坐标，用普通交叉熵训练。</li>
+<li><strong>数据</strong>（共约 100 万条）：
+<ul>
+<li>网页：从 Common Crawl 抓约 30 万个网页，从 HTML
+里取两类元素——<strong>显示可见文字的元素</strong>，和<strong>带
+<code>title</code> 属性（鼠标悬停时显示说明）的元素</strong>。文字或
+title 当指令，元素位置当答案；另加反向任务（给坐标、说出文字，即 web
+OCR）。</li>
+<li>手机：widget captioning 数据（约 2 万截图、4 万控件、10
+万条描述），<strong>把「控件 → 描述」反过来当「描述 →
+控件」用</strong>；再加 RICO 自动收集的数据和界面摘要数据。</li>
+<li>通用：LLaVA 的指令数据，防止通用能力退化。</li>
+</ul></li>
+<li><strong>训练</strong>：在 Qwen-VL（448×448）上继续预训练约 1
+万步（约 1 个 epoch），视觉编码器和 LLM 都用 LoRA。</li>
+<li><strong>ScreenSpot 基准</strong>：600+ 截图、1,200+ 条指令，覆盖
+iOS、Android、macOS、Windows、网页；特意包含大量<strong>图标 /
+控件</strong>（比文字难定位）。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>模型</strong></th>
+<th style="text-align: right;"><strong>ScreenSpot 平均</strong></th>
+<th style="text-align: left;"><strong>图标类（手机 / 桌面 /
+网页）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Qwen-VL（原版）</td>
+<td style="text-align: right;">5.2</td>
+<td style="text-align: left;">4.8 / 5.0 / 2.4</td>
+</tr>
+<tr>
+<td style="text-align: left;">GPT-4V</td>
+<td style="text-align: right;">16.2</td>
+<td style="text-align: left;">24.5 / 11.8 / 8.8</td>
+</tr>
+<tr>
+<td style="text-align: left;">CogAgent（18B）</td>
+<td style="text-align: right;">47.4</td>
+<td style="text-align: left;">24.0 / 20.0 / 28.6</td>
+</tr>
+<tr>
+<td style="text-align: left;">SeeClick（9.6B）</td>
+<td style="text-align: right;">53.4</td>
+<td style="text-align: left;">52.0 / 30.0 / 32.5</td>
+</tr>
+</tbody>
+</table>
+<p>作者在三个 agent 基准上得出的结论：<strong>grounding 提升与 agent
+任务表现直接相关</strong>。</p>
+</section>
+<section id="os-atlas2024.10上海-ai-lab-等" class="level4">
+<h4>OS-Atlas（2024.10，上海 AI Lab 等）</h4>
+<p><a href="https://arxiv.org/abs/2410.23218">OS-Atlas</a>（Wu et
+al. 2024，一作 Zhiyong Wu，也是 SeeClick
+的作者）[36]把数据扩到五个平台：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>数据集</strong></th>
+<th style="text-align: left;"><strong>截图（网页 / 手机 /
+桌面）</strong></th>
+<th style="text-align: right;"><strong>元素数</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">SeeClick</td>
+<td style="text-align: left;">270K / 94K / —</td>
+<td style="text-align: right;">3.3M</td>
+</tr>
+<tr>
+<td style="text-align: left;">CogAgent（未开源）</td>
+<td style="text-align: left;">400K / — / —</td>
+<td style="text-align: right;">70M</td>
+</tr>
+<tr>
+<td style="text-align: left;">OS-Atlas</td>
+<td style="text-align: left;">1.9M / 285K / 54K</td>
+<td style="text-align: right;">13.58M</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>网页</strong>：从 FineWeb 的 URL 抓约 400
+万个网页，取所有可见、可点击的元素（按钮、滚动条、搜索框、链接、带 title
+的 SVG）；<strong>渲染整页再切成 1920×1080 的截图</strong>（SeeClick
+主要只取页面上部）；规则过滤掉渲染不全、元素分布异常的页面，每页最多 10
+个元素，最后 160 万截图、770 万元素。</li>
+<li><strong>桌面和手机</strong>：难点是要在真实系统里自动造出各种界面状态。Android
+用 AndroidEnv，Linux 用 OSWorld 的环境；Windows 和 macOS
+虚拟化困难，直接部署在实体机上。用各系统的 a11y tree 取元素（Ubuntu 用
+pyatspi、Windows 用 pywinauto、macOS 用 ApplicationServices），再按 a11y
+tree 采样动作、用深度优先搜索和随机游走模拟操作，改变界面状态。</li>
+<li><strong>指令型数据</strong>：用 GPT-4o
+给已有轨迹数据补「子指令」——给它动作前后两张截图和用 SoM
+标出的被操作元素，让它推断这一步在做什么。</li>
+<li><strong>统一动作空间</strong>：多个数据集直接混合会冲突（桌面的
+click 等价于手机的 tap），所以统一动作格式。</li>
+<li><strong>ScreenSpot-V2</strong>：评测时发现 ScreenSpot 约 11.32%
+的标注有错，修正后发布 V2。</li>
+<li><strong>底座</strong>：Qwen2-VL-7B（训练时见过 GUI 数据）和
+InternVL-2-4B（没见过）。</li>
+</ul>
+<p>两条消融结论：</p>
+<ol type="1">
+<li><strong>「描述 → 元素」这种指代表达数据几乎足够训练出强 grounding
+模型</strong>，而且比指令型数据好扩展；</li>
+<li><strong>只用网页数据训练，难以泛化到桌面和手机</strong>——这是要花大工程搭跨平台采集设施的理由。</li>
+</ol>
+<p>ScreenSpot（不加规划器）：OS-Atlas-Base-7B 82.47、UGround-7B
+73.30、Qwen2-VL-7B 42.89、SeeClick 53.40。接到 OSWorld
+上当「定位模块」（GPT-4o 负责规划、OS-Atlas 负责给坐标）：GPT-4o 单独
+5.03% → 加 SeeClick 9.21% → 加 OS-Atlas-Base-7B 14.63%，同表 GPT-4o +
+SoM 4.59%。</p>
+</section>
+<section id="uground2024.10osu" class="level4">
+<h4>UGround（2024.10，OSU）</h4>
+<p><a href="https://arxiv.org/abs/2410.05243">UGround</a>（Gou et
+al. 2024，OSU NLP，Yu Su、Huan Sun 组——Mind2Web、SeeAct
+的同一组）[37]主张 agent
+应该<strong>像人一样只看画面、直接做像素级操作</strong>：HTML 和 a11y
+tree 有噪声和缺失（例如图片缺 alt 文字），HTML 编码的 token 数可达视觉的
+10 倍，桌面和手机上取 a11y tree 本身也慢。配套提出
+SeeAct-V：规划器出指令，UGround 出坐标。</p>
+<ul>
+<li><strong>数据</strong>：共 1,000 万个元素、130 万张截图，90%
+来自自家的 <strong>Web-Hybrid</strong> 合成管线（规则 + LLM）。</li>
+<li><strong>指代表达分三类</strong>：视觉型（文字、图像内容、元素类型、形状、颜色）、位置型（「页面左上角」「X
+右边」，以及「Item A
+的那个按钮」这类上下文指代）、功能型（元素的用途）。前两类主要用规则从
+HTML 属性和 DOM 结构生成，并用 Llama-3-8B 把描述改得更简洁；再用 GPT-4o
+直接合成一小批开放式和功能型描述（Web-Direct）。手机端补入已有的 Android
+数据。</li>
+<li><strong>模型</strong>：在 LLaVA-NeXT 7B 上小改。
+<ul>
+<li><strong>坐标不归一化</strong>，直接输出像素数值，如
+<code>(1344, 1344)</code>，预测元素中心点；</li>
+<li>把 AnyRes 的切片上限提到 36 块，编码器换成 CLIP@224px
+以便切得更灵活，最大支持 1344×1344（横屏）/ 896×2016（竖屏）；LLM 换成
+16K 上下文的 Vicuna-1.5；</li>
+<li>去掉 AnyRes 常用的低分辨率全图融合模块——224px 的全图太小，对 GUI
+定位没有用。</li>
+</ul></li>
+<li>之后也发布了基于 Qwen2-VL 的 UGround-V1。</li>
+</ul>
+</section>
+</section>
+<section id="三篇对照" class="level3">
+<h3>3. 三篇对照</h3>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;"><strong>SeeClick</strong></th>
+<th style="text-align: left;"><strong>OS-Atlas</strong></th>
+<th style="text-align: left;"><strong>UGround</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">时间 / 机构</td>
+<td style="text-align: left;">2024.01，南大 + 上海 AI Lab</td>
+<td style="text-align: left;">2024.10，上海 AI Lab 等</td>
+<td style="text-align: left;">2024.10，OSU</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据来源</td>
+<td style="text-align: left;">网页 HTML + 手机公开数据</td>
+<td style="text-align: left;">网页 + 实机 / 模拟器上的 a11y
+tree（五平台）</td>
+<td style="text-align: left;">网页 HTML 规则 + LLM 合成，补 Android</td>
+</tr>
+<tr>
+<td style="text-align: left;">规模</td>
+<td style="text-align: left;">约 100 万条</td>
+<td style="text-align: left;">1,358 万元素</td>
+<td style="text-align: left;">1,000 万元素</td>
+</tr>
+<tr>
+<td style="text-align: left;">坐标</td>
+<td style="text-align: left;">0–1 相对坐标文本</td>
+<td style="text-align: left;">点或框</td>
+<td style="text-align: left;"><strong>不归一化的像素坐标</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">底座</td>
+<td style="text-align: left;">Qwen-VL</td>
+<td style="text-align: left;">Qwen2-VL-7B / InternVL-2-4B</td>
+<td style="text-align: left;">LLaVA-NeXT 7B（后有 Qwen2-VL 版）</td>
+</tr>
+<tr>
+<td style="text-align: left;">关键发现</td>
+<td style="text-align: left;">grounding 提升 ↔︎ agent 提升</td>
+<td style="text-align: left;">指代表达数据够用；只用网页泛化不到桌面 /
+手机</td>
+<td style="text-align: left;">纯视觉 + 简单配方就够强</td>
+</tr>
+</tbody>
+</table>
+<p><strong>人员连线</strong>：Kanzhi Cheng、Zhiyong Wu 从 SeeClick 到
+OS-Atlas；Kanzhi Cheng 之后又署名 GUI-Actor（第三章第 1 节）。UGround
+出自做 Mind2Web、SeeAct 的 OSU 组——这个组从「读
+HTML」（Mind2Web）→「GPT-4V 看截图但定位要靠
+HTML」（SeeAct）→「只看截图、自己定位」（UGround），一步步走到了纯视觉。</p>
+<div class="key">
+<p><strong>一句话</strong>：grounding 数据的主力是「网页 HTML
+当免费标注」——SeeClick 证明它有效，UGround 把网页合成做到 1,000
+万并改成像素坐标，OS-Atlas
+发现只靠网页泛化不到桌面和手机，于是在真实系统里用 a11y tree 采数据。到
+2024 年底，专门训练过的 7B grounding 模型在 ScreenSpot 上已到 70–80
+分，接到 OSWorld 上能把 GPT-4o 的成功率提高近两倍。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>SeeClick 从网页 HTML 里取哪两类元素？为什么 <code>title</code>
+属性特别有用？</li>
+<li>OS-Atlas 为什么要在实体机上跑 Windows 和
+macOS？它的消融说明了什么？</li>
+<li>UGround 为什么去掉了 AnyRes
+的低分辨率全图模块？为什么坐标不归一化？</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="四benchmark-演进" class="level2">
+<h2>四、Benchmark 演进</h2>
+<section id="webarena可交互查结果的真实网站2023.07" class="level3">
+<h3>1. WebArena：可交互、查结果的真实网站（2023.07）</h3>
+<p><a href="https://arxiv.org/abs/2307.13854">WebArena</a>（Zhou et
+al. 2023，CMU）[8]要同时做到两件事：<strong>可复现</strong>（不依赖线上网站，避开验证码、内容变化、改版）和<strong>真实</strong>（用真实网站背后的开源软件搭，再导入真实数据）。</p>
+<p><strong>环境</strong></p>
+<ul>
+<li><strong>选站</strong>：作者分析了自己浏览器历史里约 200
+个例子，归出四类最常见的网站，每类搭一个：电商（OneStopShop）、论坛（Reddit
+式）、协作开发（GitLab）、内容管理（网店后台 CMS）。</li>
+<li><strong>工具与知识</strong>：地图、计算器、草稿本；英文 Wikipedia
+和各网站的用户手册。</li>
+<li><strong>交付</strong>：Docker 镜像 +
+重置脚本，每次评测前把环境恢复到确定的初始状态。状态转移是确定性的，由网站本身的实现决定。</li>
+</ul>
+<p><strong>观测</strong>：当前
+URL、所有已打开的标签页、当前标签页的内容。内容可选三种表示：原始
+HTML（DOM 树）、截图、accessibility tree。它是第一个考虑多标签页任务的
+web 环境。</p>
+<p><strong>动作</strong>（12 种，分三组）：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>组</strong></th>
+<th style="text-align: left;"><strong>动作</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">元素操作</td>
+<td
+style="text-align: left;"><code>click(elem)</code>、<code>hover(elem)</code>、<code>type(elem, text)</code>、<code>press(key_comb)</code>、<code>scroll(dir)</code>、<code>noop</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">标签页</td>
+<td
+style="text-align: left;"><code>tab_focus(i)</code>、<code>new_tab</code>、<code>tab_close</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">URL 导航</td>
+<td
+style="text-align: left;"><code>goto(URL)</code>、<code>go_back</code>、<code>go_forward</code></td>
+</tr>
+</tbody>
+</table>
+<p>元素可以用屏幕坐标
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(x,y)</annotation></semantics></math>
+指定，也可以用遍历 DOM / a11y tree 时给每个元素加上的唯一 ID 指定（如
+<code>click [1582]</code> 点「Add to Cart」）。<strong>用 ID
+时，选元素就变成
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+选 1 的分类问题</strong>——和 MindAct、SoM 是同一个思路。</p>
+<p><strong>任务</strong>：标注员先熟悉网站，再写高层、有创意的意图，并写成模板（如「在
+{site1} 上建一个和我 {site2} 上一样的账号」），每个模板实例化多次。共
+241 个模板、812 个任务，平均每个模板 3.3 个。三类：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>类别</strong></th>
+<th style="text-align: left;"><strong>例子</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">信息查询</td>
+<td
+style="text-align: left;">「我上次买洗发水是什么时候？」（要翻自己的订单历史）</td>
+</tr>
+<tr>
+<td style="text-align: left;">站内导航</td>
+<td style="text-align: left;">「查看分配给我的 merge request」</td>
+</tr>
+<tr>
+<td style="text-align: left;">内容与配置</td>
+<td style="text-align: left;">「发帖问在纽约是否需要车」「删掉骗子 Yoke
+的评论」</td>
+</tr>
+</tbody>
+</table>
+<p>另有一部分<strong>不可完成的任务</strong>（证据不足、权限不够、网站没这个功能），正确做法是停下并说明。</p>
+<p><strong>评测：只看结果，不看路径</strong></p>
+<ul>
+<li><strong>信息查询</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mtext mathvariant="normal">info</mtext></msub><mo stretchy="false" form="prefix">(</mo><mover><mi>a</mi><mo accent="true">̂</mo></mover><mo>,</mo><msup><mi>a</mi><mo>⋆</mo></msup><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">r_{\text{info}}(\hat a, a^\star)</annotation></semantics></math>：把模型的回答和标注答案比，三种函数——<code>exact_match</code>（完全一致）、<code>must_include</code>（包含关键内容）、<code>fuzzy_match</code>（用
+gpt-4-0613
+判语义是否等价，处理「2h58min」和「2:58」这类格式差异）。</li>
+<li><strong>导航和内容操作</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mtext mathvariant="normal">prog</mtext></msub><mo stretchy="false" form="prefix">(</mo><mi mathvariant="bold-italic">𝒔</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">r_{\text{prog}}(\mathbf s)</annotation></semantics></math>：程序化检查执行过程中的状态。每题配一个
+<strong>locator</strong> 取出关键内容——可以是数据库查询、网站 API
+调用，或在页面上跑一段 JavaScript
+选择器；再检查标注的关键词是否出现。例如「在 nyc
+版块发帖」：取最新帖子的 URL，打开后用 JS 读帖子正文，检查 URL 是否在
+nyc 版块、正文是否包含要求的内容。</li>
+</ul>
+<p><strong>和 Mind2Web 的根本区别</strong>：Mind2Web
+问「每一步是否和标注员一样」，WebArena
+问「订单下了没、帖子发了没」。走哪条路都行，中途走错还能补救。</p>
+<p><strong>基线与结果</strong>：用 a11y tree + 元素 ID 作观测，给 2
+个示例，比较是否先做 CoT、是否提示「做不到就停」（UA hint）。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>模型</strong></th>
+<th style="text-align: left;"><strong>CoT</strong></th>
+<th style="text-align: left;"><strong>UA hint</strong></th>
+<th style="text-align: right;"><strong>成功率</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">text-bison-001</td>
+<td style="text-align: left;">✓</td>
+<td style="text-align: left;">✓</td>
+<td style="text-align: right;">5.05</td>
+</tr>
+<tr>
+<td style="text-align: left;">GPT-3.5</td>
+<td style="text-align: left;">✓</td>
+<td style="text-align: left;">✓</td>
+<td style="text-align: right;">8.75</td>
+</tr>
+<tr>
+<td style="text-align: left;">GPT-4</td>
+<td style="text-align: left;">✓</td>
+<td style="text-align: left;">✓</td>
+<td style="text-align: right;">11.70</td>
+</tr>
+<tr>
+<td style="text-align: left;">GPT-4</td>
+<td style="text-align: left;">✓</td>
+<td style="text-align: left;">✗</td>
+<td style="text-align: right;">14.41</td>
+</tr>
+<tr>
+<td style="text-align: left;">人类</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: right;">78.24</td>
+</tr>
+</tbody>
+</table>
+<p>一个典型失败：加了 UA hint 后，<strong>GPT-4 把 54.9%
+本可完成的任务判成不可能，提前放弃</strong>。作者认为模型缺的是主动探索和从失败中恢复的能力。</p>
+<p><strong>那时候哪种表示最好？</strong> WebArena 自己的基线只用 a11y
+tree（文本）。半年后同组的 <a
+href="https://arxiv.org/abs/2401.13649">VisualWebArena</a>（Koh et
+al. 2024.01，CMU）专门做了比较[38]：910
+个<strong>必须看图才能做</strong>的任务，三个环境（新增的分类广告站
+Classifieds，以及沿用 WebArena 的购物站和 Reddit），25.2%
+的任务输入里还带图片。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>设定</strong></th>
+<th style="text-align: left;"><strong>最好模型</strong></th>
+<th style="text-align: right;"><strong>成功率</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">纯文本（a11y tree）</td>
+<td style="text-align: left;">GPT-4</td>
+<td style="text-align: right;">7.25</td>
+</tr>
+<tr>
+<td style="text-align: left;">a11y tree + 图片描述（BLIP-2 生成）</td>
+<td style="text-align: left;">GPT-4</td>
+<td style="text-align: right;">12.75</td>
+</tr>
+<tr>
+<td style="text-align: left;">截图 + 描述 + a11y tree</td>
+<td style="text-align: left;">GPT-4V</td>
+<td style="text-align: right;">15.05</td>
+</tr>
+<tr>
+<td style="text-align: left;">截图 + 描述 + SoM 编号</td>
+<td style="text-align: left;">GPT-4V</td>
+<td style="text-align: right;">16.37</td>
+</tr>
+<tr>
+<td style="text-align: left;">人类</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: right;">88.7</td>
+</tr>
+</tbody>
+</table>
+<p>同表里开源 VLM 几乎为零：CogVLM 0.33，IDEFICS-80B-Instruct 不到
+1。结论是：<strong>纯文本在需要看图的任务上明显不够，多模态 + SoM
+最好</strong>；但这个提升只在 GPT-4V 这种闭源模型上成立，开源 VLM
+当时还用不起来。</p>
+<div class="key">
+<p><strong>一句话</strong>：WebArena
+把评测从「逐步模仿标注」改成「在可重置的真实网站里做完任务、用程序检查最终状态」，这套「Docker
+环境 + 重置 + 每题一个检查函数」的范式，后来被 OSWorld
+搬到整台电脑上。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>WebArena 为什么不直接用线上的真实网站？代价是什么？</li>
+<li>「在 nyc 版块发帖」这道题是怎么判对错的？和 Mind2Web
+判一步对错有什么不同？</li>
+<li>GPT-4 加了「做不到就停」的提示，成功率反而从 14.41 降到
+11.70，为什么？</li>
+</ol>
+</div>
+</section>
+<section id="osworld把-webarena-的范式搬到整台电脑2024.04"
+class="level3">
+<h3>2. OSWorld：把 WebArena 的范式搬到整台电脑（2024.04）</h3>
+<p><a href="https://arxiv.org/abs/2404.07972">OSWorld</a>（Xie et
+al. 2024，HKU XLang 牵头，联合
+CMU、Salesforce、Waterloo）[1]。「零、基础」已经用它讲过观测、动作和计分，这里补完整。</p>
+<p><strong>和 WebArena 的对应关系</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"></th>
+<th style="text-align: left;"><strong>WebArena</strong></th>
+<th style="text-align: left;"><strong>OSWorld</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">环境单元</td>
+<td style="text-align: left;">Docker 里的自托管网站</td>
+<td style="text-align: left;">虚拟机里的完整操作系统</td>
+</tr>
+<tr>
+<td style="text-align: left;">重置</td>
+<td style="text-align: left;">重置脚本</td>
+<td style="text-align: left;">VM 快照 + 配置文件</td>
+</tr>
+<tr>
+<td style="text-align: left;">观测</td>
+<td style="text-align: left;">URL、标签页、HTML / 截图 / a11y tree</td>
+<td style="text-align: left;">整屏截图、a11y tree、终端输出等</td>
+</tr>
+<tr>
+<td style="text-align: left;">动作</td>
+<td style="text-align: left;">12 种网页动作，可按元素 ID</td>
+<td style="text-align: left;"><code>pyautogui</code>
+键鼠代码字符串，按坐标</td>
+</tr>
+<tr>
+<td style="text-align: left;">评测</td>
+<td style="text-align: left;">每题 locator + 关键词</td>
+<td style="text-align: left;">每题一个执行式评测脚本，共 134
+个评测函数</td>
+</tr>
+<tr>
+<td style="text-align: left;">人类 / 最好模型</td>
+<td style="text-align: left;">78.24% / 14.41%</td>
+<td style="text-align: left;">72.36% / 12.24%</td>
+</tr>
+</tbody>
+</table>
+<p><strong>基础设施（§2.2）</strong>：宿主机上的 Coordinator
+读任务配置文件 → 自动起一个 VM 实例 → Task Manager
+恢复指定快照并完成初始化 → agent 交互，每个动作以代码字符串送进 VM 由
+Simulator 执行 → 任务结束后 Task Manager
+做后处理（保存文件、重开应用），把数据取回宿主机，运行评测脚本。一台宿主机可同时跑多个
+VM，<strong>训练和评测都能并行</strong>。</p>
+<p><strong>从「做了一半」开始</strong>：真实求助往往发生在中途（软件已打开、电脑刚崩过）。每个任务都用快照
++
+配置模拟这种中间状态。不给每题单独存快照（会存下大量无用的硬件状态，每题几个
+GB），而是三步混合：启动 VM → 准备文件（从云端下载，可选）→
+执行预处理命令（打开文件或标签页、调窗口大小，可选）。共 302
+种初始状态。</p>
+<p><strong>评测脚本长什么样</strong>（论文表 1，简化）：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>任务</strong></th>
+<th style="text-align: left;"><strong>怎么判</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">清除 Amazon 存下的所有 cookie</td>
+<td style="text-align: left;">从 VM 取 cookie 数据，检查
+<code>.amazon.com</code> 域的已删除</td>
+</tr>
+<tr>
+<td style="text-align: left;">把 Sheet 1 改名、复制一份放到 Sheet 2
+前并加后缀</td>
+<td style="text-align: left;">从 VM
+取结果文件、从云端取期望文件，按表名和表数据规则逐项比</td>
+</tr>
+<tr>
+<td
+style="text-align: left;">从缴费记录里找出没交学费的人，填进邮件收件人</td>
+<td style="text-align: left;">取 Thunderbird 当前的 a11y
+tree，用选择器检查收件人栏里的地址</td>
+</tr>
+</tbody>
+</table>
+<p>为了能读到这些内部状态，要为每个软件搭脚手架：给 Chrome、VLC
+开远程调试端口，给 VS Code 写扩展，Thunderbird
+的账户信息甚至要用逆向工具解密。</p>
+<p><strong>任务构成</strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>统计</strong></th>
+<th style="text-align: right;"><strong>数量</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Ubuntu 任务</td>
+<td style="text-align: right;">369</td>
+</tr>
+<tr>
+<td style="text-align: left;">— 跨应用工作流</td>
+<td style="text-align: right;">101（27.4%）</td>
+</tr>
+<tr>
+<td style="text-align: left;">— 单应用</td>
+<td style="text-align: right;">268（72.6%）</td>
+</tr>
+<tr>
+<td style="text-align: left;">—
+从其他基准整合（NL2Bash、Mind2Web、SheetCopilot 等）</td>
+<td style="text-align: right;">84（22.8%）</td>
+</tr>
+<tr>
+<td style="text-align: left;">— 不可完成</td>
+<td style="text-align: right;">30（8.1%）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Windows 补充任务</td>
+<td style="text-align: right;">43</td>
+</tr>
+</tbody>
+</table>
+<p><strong>任务是人写的，不是合成的</strong>：9
+位计算机背景的作者逐题标注指令、初始状态配置和评测脚本；只有 84
+题是从其他基准整合进来的。应用以 8 个为主：Chrome、VLC、Thunderbird、VS
+Code、LibreOffice（Calc / Writer /
+Impress）、GIMP，加上终端、文件管理器等系统应用。任务来源是官方教程、TikTok
+/ YouTube 技巧视频、WikiHow、Reddit / StackOverflow 等问答、Coursera
+课程；跨应用任务网上少，作者自己拼。不可完成的任务来自真实用户问过的「已废弃功能」或「想象出来的功能」。质检：每题由两位非标注者当
+agent 做一遍，四轮检查共 400 多人时。</p>
+<p><strong>人类实验</strong>：计算机专业本科生，没见过这些任务和部分软件。中位用时
+111.94 秒（WebArena 抽样 100 题为 35.38 秒），不少任务超过 900
+秒；准确率 72.36%（同条件下 WebArena 约 88%）。</p>
+<p><strong>完整结果</strong>（论文 v2，15 步，总成功率）：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>输入</strong></th>
+<th style="text-align: left;"><strong>代表模型</strong></th>
+<th style="text-align: right;"><strong>成功率</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">A11y tree</td>
+<td style="text-align: left;">GPT-4 / GPT-4o / Qwen-Max</td>
+<td style="text-align: right;">12.24 / 11.36 / 6.87</td>
+</tr>
+<tr>
+<td style="text-align: left;">纯截图</td>
+<td style="text-align: left;">Gemini-Pro-Vision / GPT-4V / GPT-4o /
+CogAgent</td>
+<td style="text-align: right;">5.80 / 5.26 / 5.03 / 1.11</td>
+</tr>
+<tr>
+<td style="text-align: left;">截图 + a11y tree</td>
+<td style="text-align: left;">GPT-4V / GPT-4o</td>
+<td style="text-align: right;">12.17 / 11.21</td>
+</tr>
+<tr>
+<td style="text-align: left;">SoM</td>
+<td style="text-align: left;">GPT-4V / Claude-3-Opus</td>
+<td style="text-align: right;">11.77 / 6.72</td>
+</tr>
+<tr>
+<td style="text-align: left;">人类</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: right;">72.36</td>
+</tr>
+</tbody>
+</table>
+<p>按类别看，Office（LibreOffice）最难，Calc 子集常常是
+0；跨应用工作流最好也只有 6.57%（GPT-4V SoM），单应用 13.74%。</p>
+<p><strong>分析里最值得记的五条</strong></p>
+<ol type="1">
+<li><strong>按人类用时分难度</strong>：0–60 秒 / 60–180 秒 / 180
+秒以上，GPT-4V（SoM）成功率 16.78 / 13.12 / 4.59，人类 84.91 / 81.08 /
+49.57。超过 3 分钟的任务对模型几乎不可能。</li>
+<li><strong>分辨率</strong>：截图降采样后性能下降（第二章分辨率一节的直接证据）。</li>
+<li><strong>历史</strong>：文本形式的历史轨迹越长越好，截图形式的历史没有这个效果；但
+a11y tree 很长，单个观测约需 6,000 token 上下文才能覆盖 90%
+的情况。</li>
+<li><strong>窗口扰动</strong>：挑 28
+个模型做得较好的任务（50.79%），开局时移动窗口、把窗口缩到最小、或打开无关软件铺满屏幕，成功率下降
+60%–80%。模型会切窗口，但不会先把窗口最大化。</li>
+<li><strong>失败原因</strong>：抽样 550 个失败案例，<strong>超过 75%
+有鼠标点击不准</strong>——代码注释里计划写得很对，点的坐标却错了，「规划强、执行弱」。点错又引出重复点击和误触弹窗；对专业软件缺乏先验，走偏后不知道怎么回到正常状态。</li>
+</ol>
+<p><strong>一年后的 OSWorld-Verified（2025-07）</strong>[4]：</p>
+<ul>
+<li><strong>可靠的 reward 比想象中费人力</strong>：发布前已投入 400
+多人时，社区仍报告了约 300 个问题，来自 Moonshot
+AI、OpenAI、ByteDance、Anthropic、Simular
+等。修复时尽量只改评测脚本、不改任务描述，以保持分数连续。</li>
+<li><strong>问题类型</strong>：网站反爬和验证码、IP
+封锁、网页改版；初始化的时序依赖（软件没加载完就执行预处理命令）；任务描述有歧义（「紫色背景」是哪种紫）；<strong>模型找到了标注者没想到的正确解法</strong>（用扩展改
+VS Code 背景、用跨应用方式完成单应用任务），被误判失败。</li>
+<li><strong>基础设施演进</strong>：VMware（分发 <code>.vmdk</code>
+镜像，占用个人电脑资源，Broadcom 收购后难下载）→ 2024 年夏 Docker 内跑
+QEMU，单服务器 8–16 个环境并行 → 参照 WindowsAgentArena 上 AWS，最多 50
+个环境并行，评测从 10 小时以上缩到几分钟。</li>
+<li><strong>去中心化评测的问题</strong>：各家自己修环境、甚至改任务刷分，分数越来越不可比，所以推公开统一的评测平台。</li>
+</ul>
+<div class="key">
+<p><strong>一句话</strong>：OSWorld 把 WebArena 的「可重置环境 +
+每题一个检查函数」搬到整台电脑：VM 快照做中间状态，134
+个评测函数读软件内部状态判结果。2024
+年的模型在它上面「规划强、点不准」；一年后 Verified
+版本说明，<strong>可靠的 reward
+本身就是最贵的部分</strong>——这正是第六章 RL 要面对的问题。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>OSWorld
+为什么不给每个任务存一份完整快照？它用什么办法构造「做了一半」的初始状态？</li>
+<li>「清除 Amazon
+cookie」和「填写邮件收件人」两题的评测脚本分别读了什么？为什么要给
+Chrome 开远程调试端口？</li>
+<li>OSWorld-Verified
+发现了哪几类让分数失真的问题？其中哪一类说明「检查脚本越严格越好」不成立？</li>
+</ol>
+</div>
+</section>
+<section id="osworld-分数是怎么被刷到超过人类的2024.042026.08"
+class="level3">
+<h3>3. OSWorld 分数是怎么被刷到超过人类的（2024.04–2026.08）</h3>
+<p><strong>出现的时间点</strong>：OSWorld 发布于 2024-04-11——GPT-4V 进
+API（2023-11）和 Claude 3（2024-03）之后，GPT-4o（2024-05）和 Claude
+computer use（2024-10）之前。它正好赶上前沿模型开始做 computer
+use，于是成了各家发布页的标准分。</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>事件</strong></th>
+<th style="text-align: right;"><strong>OSWorld 分数</strong></th>
+<th style="text-align: left;"><strong>设定</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">2024-04-11</td>
+<td style="text-align: left;">OSWorld 发布[1]</td>
+<td style="text-align: right;">GPT-4 12.24；纯截图最好 5.80</td>
+<td style="text-align: left;">原版，15 步</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024-10-22</td>
+<td style="text-align: left;">Claude 3.5 Sonnet computer use[24]</td>
+<td style="text-align: right;">14.9（仅截图类；下一名 7.8）</td>
+<td style="text-align: left;">15 步；50 步时 22.0[3]</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-01-21</td>
+<td style="text-align: left;">UI-TARS[3]</td>
+<td style="text-align: right;">22.7 / 24.6</td>
+<td style="text-align: left;">15 步 / 50 步</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-01-23</td>
+<td style="text-align: left;">OpenAI CUA[25]</td>
+<td style="text-align: right;">38.1（此前 SOTA 22.0，人类 72.4）</td>
+<td style="text-align: left;">原版</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-02-24</td>
+<td style="text-align: left;">Claude 3.7 Sonnet</td>
+<td style="text-align: right;">28.0</td>
+<td style="text-align: left;">原版（Sonnet 4.6 页图表）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-04-16</td>
+<td style="text-align: left;">UI-TARS-1.5</td>
+<td style="text-align: right;">42.5</td>
+<td style="text-align: left;">100 步（GitHub）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-05-22</td>
+<td style="text-align: left;">Claude Sonnet 4</td>
+<td style="text-align: right;">42.2</td>
+<td style="text-align: left;">原版（Sonnet 4.5 页文字）[39]</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-07-28</td>
+<td style="text-align: left;"><strong>OSWorld-Verified
+发布</strong>[4]</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: left;">修评测脚本、AWS 并行</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-08</td>
+<td style="text-align: left;">OpenCUA-72B；CoAct-1（GUI + 代码）</td>
+<td style="text-align: right;">45.0；60.76</td>
+<td style="text-align: left;">Verified；原文设定</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-09-02</td>
+<td style="text-align: left;">UI-TARS-2</td>
+<td style="text-align: right;">47.5</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-09-29</td>
+<td style="text-align: left;">Claude Sonnet 4.5[39]</td>
+<td style="text-align: right;">61.4</td>
+<td style="text-align: left;"><strong>Verified，100 步，4
+次平均</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">2025-11-24</td>
+<td style="text-align: left;">Claude Opus 4.5</td>
+<td style="text-align: right;">66.3</td>
+<td style="text-align: left;">Verified（发布页图表）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-02-05 / 17</td>
+<td style="text-align: left;">Claude Opus 4.6 / Sonnet 4.6[40]</td>
+<td style="text-align: right;">72.7 / 72.5</td>
+<td style="text-align: left;">Verified（图表）；<strong>追平人类
+72.36</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-03-05</td>
+<td style="text-align: left;">GPT-5.4[41]</td>
+<td style="text-align: right;">75.0</td>
+<td style="text-align: left;">Verified；同表 GPT-5.3-Codex 74.0（此前报
+64.7，换了评测方式）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-04-16</td>
+<td style="text-align: left;">Claude Opus 4.7</td>
+<td style="text-align: right;">82.3</td>
+<td style="text-align: left;">Opus 4.8
+页脚注：改了运行方式后更新的分数[42]</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-06-28</td>
+<td style="text-align: left;"><strong>OSWorld 2.0 发布</strong>[43]</td>
+<td style="text-align: right;">最好 20.6</td>
+<td style="text-align: left;">新基准，500 步</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026-08</td>
+<td style="text-align: left;">Qwen-CUA（397B-A17B）</td>
+<td style="text-align: right;">86.2</td>
+<td style="text-align: left;">Verified（摘要）</td>
+</tr>
+</tbody>
+</table>
+<p>带「图表」的分数取自发布页的图片表格，由检索时读图得到；2026
+年开源模型只核对了摘要。</p>
+<p><strong>分数涨上去的几条原因</strong>（都有原文依据）：</p>
+<ol type="1">
+<li><strong>步数上限放宽</strong>：15 步 → 50 步 → 100 步。同一个 Claude
+3.5，15 步 14.9、50 步 22.0。</li>
+<li><strong>基准本身修了</strong>：Verified 修掉约 300
+处问题，大量是评测脚本把正确解法判错（假阴性）。Anthropic 从 Sonnet 4.5
+起改报 Verified，并注明之前的分数是原版。</li>
+<li><strong>评测方式改了</strong>：GPT-5.3-Codex 从 64.7 改报 74.0，Opus
+4.7 改报 82.3，都是「改了怎么跑」，不是换了模型。</li>
+<li><strong>模型真的变强</strong>：原生 computer use
+模型（UI-TARS、OpenAI CUA），之后是数千台 VM 上的多轮
+RL（UI-TARS-2）、几万个可验证任务的
+RL（Qwen-CUA）——第五、六章展开。Verified
+博客的判断是：当时领先模型的成功主要来自大规模人类轨迹数据。</li>
+<li><strong>动作空间变了</strong>：加入代码 / 终端（CoAct-1
+60.76）——第七章展开。</li>
+</ol>
+<p><strong>刷满之后</strong>：同一组（HKU XLang，Tianbao Xie、Tao Yu
+署名）在 2026-06 发布 OSWorld 2.0：108 个长程工作流，人类中位用时约 1.6
+小时；Opus 4.7（最大思考）平均要 318 次工具调用，OSWorld 1.0 约 30
+次。500 步下最好的 Opus 4.8 二值完成率只有 20.6%（部分得分
+54.8%），GPT-5.5 约 13%。作者认为失败已经不在基本 GUI
+操作或写代码，而在：丢失约束、漏掉中途到来的信息、该问用户时去猜、跳过验证、恢复不了隐藏状态[43]。</p>
+<div class="key">
+<p><strong>一句话</strong>：OSWorld 从 12%
+到超过人类用了约两年，其中一部分是步数、基准版本、评测方式的变化，一部分是原生模型和大规模
+RL 带来的真实进步；读任何一个 OSWorld
+分数都要先看版本和步数。刷满之后，难点从「点得准」转到了「长程、隐藏状态、何时提问」。</p>
+</div>
+</section>
+</section>
+<section id="五模型谱系" class="level2">
+<h2>五、模型谱系</h2>
+<p>本章讲 2024-10 到 2025-09 的模型线：闭源两家起点（Claude、OpenAI
+CUA）和字节 Seed 的 UI-TARS 系列。开源学术一侧（HKU XLang × Qwen ×
+Moonshot：Aguvis → OpenCUA → Qwen-CUA）整理在附录「XLang 组谱系」。</p>
+<section id="闭源起点claude-computer-use2024-10-22" class="level3">
+<h3>1. 闭源起点：Claude computer use（2024-10-22）</h3>
+<p>升级版 Claude 3.5 Sonnet 是<strong>第一个以公开 beta 提供 computer
+use 的前沿模型</strong>，通过 API
+开放，官方自己说「仍是实验性的，有时笨拙、容易出错」[24]。同日的研发博客给了几条做法[44]：</p>
+<ul>
+<li><strong>只看截图、只用键鼠</strong>：模型看用户屏幕的截图，<strong>数出光标要在横向、纵向移动多少像素</strong>，再点击。「把像素数准是关键」——否则模型很难给出鼠标指令，类似模型数不清
+banana 里有几个 a。</li>
+<li><strong>训练范围很小</strong>：只在计算器、文本编辑器等几个简单软件上训练，出于安全考虑训练时不让模型上网；泛化之快出乎他们意料，模型还会在遇到障碍时自我纠正、重试。</li>
+<li><strong>结果</strong>：OSWorld 仅截图类别 14.9%，同类别第二名
+7.7%，人类一般 70%–75%。</li>
+</ul>
+<p>这正好对上 OSWorld 的失败分析（75%
+以上是点不准）：闭源一侧解决「点不准」的办法，是专门训练坐标 /
+像素计数能力。</p>
+</section>
+<section id="openai-cua-operator2025-01-23" class="level3">
+<h3>2. OpenAI CUA / Operator（2025-01-23）</h3>
+<p>Operator 背后的 Computer-Using Agent（CUA）= <strong>GPT-4o
+的视觉能力 + 通过强化学习得到的推理能力</strong>[25]：</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>环节</strong></th>
+<th style="text-align: left;"><strong>做法</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">感知</td>
+<td style="text-align: left;">截图加入上下文</td>
+</tr>
+<tr>
+<td style="text-align: left;">推理</td>
+<td style="text-align: left;">结合当前和过去的截图、动作做
+chain-of-thought（内心独白），评估观察、追踪中间步骤</td>
+</tr>
+<tr>
+<td style="text-align: left;">动作</td>
+<td
+style="text-align: left;">点击、滚动、输入，直到判断完成或需要用户输入；输入登录信息、遇到验证码等敏感操作时请用户确认</td>
+</tr>
+</tbody>
+</table>
+<p>同一套「屏幕 + 鼠标 + 键盘」接口跑三个基准：OSWorld 38.1%（此前 SOTA
+22.0%，人类 72.4%）、WebArena 58.1%、WebVoyager 87%。UI-TARS-1.5 的
+README 注明这个 38.1 是 200 步的结果，100 步时为 36.4[45]。</p>
+</section>
+<section id="ui-tars-系列字节-seed" class="level3">
+<h3>3. UI-TARS 系列（字节 Seed）</h3>
+<section id="ui-tars2025-01-21" class="level4">
+<h4>UI-TARS（2025-01-21）</h4>
+<p><a href="https://arxiv.org/abs/2501.12326">UI-TARS</a>（Qin et
+al. 2025，一作 Yujia Qin）[3]：<strong>在 Qwen2-VL 上继续训练约 50B
+token</strong>，得到 2B / 7B / 72B 三个规格。论文把 GUI agent
+的演进分四个阶段：规则式（RPA）→ agent 框架（GPT-4 / GPT-4o +
+提示词和工作流）→ <strong>原生 agent
+模型</strong>（端到端，感知、推理、记忆、动作都在一个模型里）→
+主动与终身学习的 agent（展望）。UI-TARS 自定位在第三阶段。</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>模块</strong></th>
+<th style="text-align: left;"><strong>做法</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">感知数据</td>
+<td
+style="text-align: left;">从网站、App、操作系统大规模收集截图，用解析工具抽元素类型、层级、边界框等元数据；构造元素描述、密集描述、<strong>状态转移描述</strong>（前后两帧发生了什么）、问答、SoM
+等任务</td>
+</tr>
+<tr>
+<td style="text-align: left;">统一动作空间</td>
+<td
+style="text-align: left;">把各平台的操作统一成一套动作；收集多步动作轨迹</td>
+</tr>
+<tr>
+<td style="text-align: left;">Grounding</td>
+<td
+style="text-align: left;"><strong>直接预测要操作元素的坐标</strong>；grounding
+数据比多步轨迹好扩展，靠元素的视觉和位置属性即可合成</td>
+</tr>
+<tr>
+<td style="text-align: left;">System-2 推理</td>
+<td style="text-align: left;">用 GUI
+教程丰富推理；为动作补写「思考」</td>
+</tr>
+<tr>
+<td style="text-align: left;">从经验中学</td>
+<td style="text-align: left;">在线轨迹自举 + 反思微调 + Agent
+DPO（见下）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>在线轨迹自举</strong>（在几百台虚拟机上）：第
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+轮的模型
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>M</mi><mi>n</mi></msub><annotation encoding="application/x-tex">M_n</annotation></semantics></math>
+执行一批指令（人工写的 + 模型生成的），得到原始轨迹；三层过滤：</p>
+<ol type="1">
+<li><strong>规则奖励</strong>：删掉明显异常的轨迹（如不改变环境的冗余动作）；</li>
+<li><strong>VLM 打分</strong>：低于阈值的删掉；</li>
+<li><strong>人工审查</strong>：标注员找到出错的那一步，只保留之前的有效前缀。</li>
+</ol>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">T</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>M</mi><mi>n</mi></msub><mo>,</mo><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">F</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi mathvariant="script">𝒯</mi><mrow><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">w</mi></mrow><mo>,</mo><mi>n</mi></mrow></msub><mo>,</mo><msub><mi mathvariant="script">ℐ</mi><mi>n</mi></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">
+M_{n+1}=\mathrm{FineTune}\left(M_n,\ \mathrm{Filter}(\mathcal T_{\mathrm{raw},n},\mathcal I_n)\right)
+</annotation></semantics></math></p>
+<ul>
+<li><strong>反思微调</strong>：离线数据都是标注员保证正确的理想轨迹，模型学不到「出错后怎么恢复」。于是拿模型自己犯的错
++ 标注员的纠正来训练。</li>
+<li><strong>Agent DPO</strong>：SFT
+只用纠正后的正样本，丢掉了大量错误步骤；DPO
+把「纠正后的动作」作为偏好、「原来的错误动作」作为非偏好，一起用上。</li>
+</ul>
+<p>训练三阶段：持续预训练（全部数据，恒定学习率）→
+退火（高质量子集，含反思数据）→ DPO，得到 UI-TARS-DPO。结果：OSWorld
+24.6（50 步）/ 22.7（15 步），同条件 Claude 22.0 / 14.9；AndroidWorld
+46.6，GPT-4o 34.5。</p>
+</section>
+<section id="ui-tars-1.52025-04-16" class="level4">
+<h4>UI-TARS-1.5（2025-04-16）</h4>
+<p>在 UI-TARS
+架构上<strong>加入强化学习带来的「先想后做」推理</strong>，强调推理时扩展（inference-time
+scaling）[45]。OSWorld 100 步 42.5（同表 OpenAI CUA 36.4、Claude 3.7
+28.0），AndroidWorld 64.2；还能玩游戏。开源的 UI-TARS-1.5-7B（OSWorld
+27.5）<strong>基于 Qwen2.5-VL</strong>，README 专门提醒其 grounding
+用绝对坐标。</p>
+</section>
+<section id="ui-tars-22025-09-02" class="level4">
+<h4>UI-TARS-2（2025-09-02）</h4>
+<p><a
+href="https://arxiv.org/abs/2509.02544">UI-TARS-2</a>[46]针对四个开放问题：数据扩展、多轮
+RL、只靠 GUI 的局限、环境稳定性。</p>
+<ul>
+<li><strong>基座换了</strong>：不再基于 Qwen，而是从字节自己的
+<strong>Seed-thinking-1.6</strong> 初始化——532M 视觉编码器 + 230B 总参数
+/ 23B 激活的 MoE。</li>
+<li><strong>数据飞轮</strong>：持续预训练 → SFT → RL
+三段循环，「更好的模型产出更好的数据，更好的数据训出更好的模型」。</li>
+<li><strong>混合环境</strong>：GUI
+之外接入文件系统和终端（GUI-SDK），可调工具、写代码。</li>
+<li><strong>沙箱平台</strong>：自建分布式 VM 平台，覆盖
+Windows、Ubuntu、Android（PyAutoGUI + ADB）；集群几千台实例，VM Manager
+支撑每秒几千次请求；会话按 ID 绑定任务和环境，可用 VNC
+实时查看，租约机制在任务结束或失败后自动回收资源。</li>
+<li><strong>奖励分三类</strong>：游戏用 JavaScript
+校验脚本读运行时变量（分数、关卡、剩余生命）给确定性奖励；GUI
+浏览类有参考答案，用 LLM 当裁判比对；通用 GUI
+任务<strong>既没有验证器也没有参考答案</strong>，就用 UI-TARS-2
+自己做生成式结果奖励模型（输入完整文本历史 + 最后 5
+张截图，输出成功分数）。</li>
+<li><strong>算法</strong>：多轮 RL 用 PPO，论文称 PPO 稳定地明显优于
+GRPO；不同垂直领域训出的 agent 用参数插值合并。</li>
+<li><strong>结果</strong>：OSWorld 47.5、WindowsAgentArena
+50.6、AndroidWorld 73.3、Online-Mind2Web 88.2；15 款游戏平均归一化分
+59.8（约人类的 60%）；接上终端和工具后 BrowseComp 29.6、Terminal Bench
+45.3。</li>
+</ul>
+</section>
+</section>
+<section id="对照底座和路线" class="level3">
+<h3>4. 对照：底座和路线</h3>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>模型</strong></th>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>底座</strong></th>
+<th style="text-align: left;"><strong>关键做法</strong></th>
+<th style="text-align: right;"><strong>OSWorld</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Claude 3.5 Sonnet CU</td>
+<td style="text-align: left;">2024-10</td>
+<td style="text-align: left;">自家</td>
+<td style="text-align: left;">训练像素计数</td>
+<td style="text-align: right;">14.9（15 步）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Aguvis</td>
+<td style="text-align: left;">2024-12</td>
+<td style="text-align: left;">Qwen2-VL</td>
+<td style="text-align: left;">先 grounding 后规划，纯视觉</td>
+<td style="text-align: right;">10.26（Qwen2.5-VL 报告中的数字）</td>
+</tr>
+<tr>
+<td style="text-align: left;">UI-TARS</td>
+<td style="text-align: left;">2025-01</td>
+<td style="text-align: left;">Qwen2-VL</td>
+<td style="text-align: left;">50B token 持续训练 + 在线自举 + DPO</td>
+<td style="text-align: right;">24.6（50 步）</td>
+</tr>
+<tr>
+<td style="text-align: left;">OpenAI CUA</td>
+<td style="text-align: left;">2025-01</td>
+<td style="text-align: left;">GPT-4o</td>
+<td style="text-align: left;">视觉 + RL 推理</td>
+<td style="text-align: right;">38.1（200 步）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Qwen2.5-VL</td>
+<td style="text-align: left;">2025-01</td>
+<td style="text-align: left;">自家</td>
+<td style="text-align: left;">基模内置 agent 数据</td>
+<td style="text-align: right;">8.83</td>
+</tr>
+<tr>
+<td style="text-align: left;">UI-TARS-1.5</td>
+<td style="text-align: left;">2025-04</td>
+<td style="text-align: left;">7B 版基于 Qwen2.5-VL</td>
+<td style="text-align: left;">加 RL 推理</td>
+<td style="text-align: right;">42.5（100 步）</td>
+</tr>
+<tr>
+<td style="text-align: left;">OpenCUA-72B</td>
+<td style="text-align: left;">2025-08</td>
+<td style="text-align: left;">Qwen2.5-VL</td>
+<td style="text-align: left;">开放数据 AgentNet</td>
+<td style="text-align: right;">45.0（Verified）</td>
+</tr>
+<tr>
+<td style="text-align: left;">UI-TARS-2</td>
+<td style="text-align: left;">2025-09</td>
+<td style="text-align: left;">Seed-thinking-1.6（自家 MoE）</td>
+<td style="text-align: left;">数据飞轮 + 多轮 PPO + 混合环境</td>
+<td style="text-align: right;">47.5</td>
+</tr>
+</tbody>
+</table>
+<p><strong>两个规律</strong>：一是 2025 年上半年，开源 / 学术的 CUA
+模型几乎都以 Qwen-VL 为底座；字节到 UI-TARS-2 换成了自家基座。二是从
+UI-TARS 到 UI-TARS-2，训练信号从「人工审查过滤的 SFT + DPO」走到「多轮
+RL + 三类 reward」——第六章展开。</p>
+<div class="key">
+<p><strong>一句话</strong>：解决「点不准」有两条路——闭源（Claude）专门训练像素级坐标，开源（UI-TARS、Aguvis）在
+Qwen-VL 上用大规模 grounding
+数据直接预测坐标；之后各家都转向用在线交互数据和 RL
+继续提升，底座也从「借 Qwen」走向「自家基模 + 自建 VM 集群」。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>Anthropic 说「把像素数准是关键」，这和 OSWorld
+失败分析里的哪条发现对应？</li>
+<li>UI-TARS 的在线自举里，「规则奖励 + VLM 打分 +
+人工审查」三层各过滤什么？反思微调为什么必须用模型自己的错误？</li>
+<li>UI-TARS-2 的三类 reward 分别用在什么任务上？「通用 GUI
+任务」为什么只能用模型自己当裁判？</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="六rlreward-与环境" class="level2">
+<h2>六、RL：reward 与环境</h2>
+<p>本章从最简单的情形讲起：<strong>单步
+grounding</strong>——给一张截图和一句指令，模型输出一个动作；奖励直接拿标注好的元素框来算，不需要真的跑环境。之后再讲多步、长时序任务的
+reward
+和环境（DigiRL、WebRL、UI-TARS-2、ComputerRL、CUA-Gym、Qwen-CUA）。</p>
+<section id="单步-grounding-的-rl从点中得-1-分到高斯奖励2025.0307"
+class="level3">
+<h3>1. 单步 grounding 的 RL：从「点中得 1
+分」到高斯奖励（2025.03–07）</h3>
+<p>背景是
+DeepSeek-R1：用<strong>规则就能判对错</strong>的奖励（数学答案对不对）做
+RL，推理能力就能长出来。GUI 的单步 grounding
+天然满足这个条件——点击坐标落没落在标注框里，一行代码就能判。2025
+年春天，一批工作几乎同时把 R1 的配方搬过来，底座基本都是
+Qwen2.5-VL，算法基本都是 GRPO。</p>
+<section id="ui-r12025-03-27" class="level4">
+<h4>UI-R1（2025-03-27）</h4>
+<p><a href="https://arxiv.org/abs/2503.21620">UI-R1</a>（Lu et
+al. 2025）[47]，自称第一个把规则式 RL 用到 GUI 动作预测上的框架。</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><msub><mi>R</mi><mi mathvariant="script">𝒯</mi></msub><mo>+</mo><msub><mi>R</mi><mi mathvariant="script">𝒞</mi></msub><mo>+</mo><msub><mi>R</mi><mi mathvariant="script">ℱ</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>R</mi><mi mathvariant="script">𝒞</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>1</mn></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">点击坐标落在标注框内</mtext></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">否则</mtext></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">
+R = R_{\mathcal T} + R_{\mathcal C} + R_{\mathcal F},\qquad
+R_{\mathcal C}=\begin{cases}1 &amp; \text{点击坐标落在标注框内}\\ 0 &amp; \text{否则}\end{cases}
+</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi mathvariant="script">𝒯</mi></msub><annotation encoding="application/x-tex">R_{\mathcal T}</annotation></semantics></math>：动作类型对不对（Click
+/ Scroll / Back / Open_App / Input_Text，对得
+1）；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi mathvariant="script">𝒞</mi></msub><annotation encoding="application/x-tex">R_{\mathcal C}</annotation></semantics></math>：坐标是否落在框内；<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi mathvariant="script">ℱ</mi></msub><annotation encoding="application/x-tex">R_{\mathcal F}</annotation></semantics></math>：输出格式。作者特意不用检测任务常用的
+IoU，因为 GUI 关心的是<strong>点击位置</strong>，不是框得多准。</li>
+<li><strong>数据只有 136 条</strong>：仿照
+s1，按质量、难度、多样性三条标准，从公开的手机数据里筛出来。</li>
+<li>底座 Qwen2.5-VL-3B。相对底座：ScreenSpot +22.1、ScreenSpot-Pro
++6.0、AndroidControl +12.7；只用手机数据训练，在桌面和网页上也涨了。3B
+的效果可比肩用 7.6 万条数据 SFT 的 OS-Atlas-7B。</li>
+<li>消融结论（原话）：<strong>对 grounding
+这种简单任务，推理不是必需的</strong>。于是有了加速版
+UI-R1-E：先按「回答长度和预算的偏差」调整奖励训练，再做不思考（NOTHINK）训练。</li>
+</ul>
+</section>
+<section id="gui-r12025-04-14" class="level4">
+<h4>GUI-R1（2025-04-14）</h4>
+<p><a href="https://arxiv.org/abs/2504.10458">GUI-R1</a>（Luo et
+al. 2025）[48]把同样的思路扩到五个平台和高层任务：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">acc</mtext></msub><mo>=</mo><msub><mi>R</mi><mtext mathvariant="normal">act</mtext></msub><mo>+</mo><msub><mi>R</mi><mtext mathvariant="normal">point</mtext></msub><mo>+</mo><msub><mi>R</mi><mtext mathvariant="normal">text</mtext></msub></mrow><annotation encoding="application/x-tex">
+R_{\text{acc}} = R_{\text{act}} + R_{\text{point}} + R_{\text{text}}
+</annotation></semantics></math></p>
+<p>另加格式奖励（<code>&lt;think&gt;</code> 推理 +
+<code>&lt;answer&gt;</code>
+答案）。关键是<strong>统一动作空间</strong>，让各平台数据能放在一起训。数据
+3K 条，摘要称是 OS-Atlas（13M）的 0.02%（正文另一处写作
+14M、0.2%，两处不一致）。最直接的对照：<strong>同样的数据，3B 模型用 SFT
+和用 RL 训</strong>——ScreenSpot 63.55 vs 80.08，ScreenSpot-Pro 13.80 vs
+25.23。</p>
+</section>
+<section id="infigui-r12025-04-19" class="level4">
+<h4>InfiGUI-R1（2025-04-19）</h4>
+<p><a href="https://arxiv.org/abs/2504.14239">InfiGUI-R1</a>（Liu et
+al. 2025）[49]关心的是从「条件反射式」到「先想后做」：第一阶段从教师模型蒸馏带空间推理的轨迹；第二阶段
+RL，<strong>奖励模型生成的中间子目标是否准确</strong>，并从容易出错的步骤构造「出错—恢复」训练场景。它已经开始碰多步任务的问题。</p>
+</section>
+<section id="gui-g12025-05-21拆解-r1-配方在-grounding-上的三个坑"
+class="level4">
+<h4>GUI-G1（2025-05-21）：拆解 R1 配方在 grounding 上的三个坑</h4>
+<p><a href="https://arxiv.org/abs/2505.15810">GUI-G1</a>（Zhou et
+al. 2025）[50]逐项检查「在线 RL + 先写思维链再定位」这套 R1-Zero
+式流程：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>环节</strong></th>
+<th style="text-align: left;"><strong>问题</strong></th>
+<th style="text-align: left;"><strong>改法</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">输入</td>
+<td
+style="text-align: left;">模板鼓励写思维链，但<strong>思维链越长，定位越差</strong></td>
+<td style="text-align: left;">快思考模板：直接给答案</td>
+</tr>
+<tr>
+<td style="text-align: left;">奖励</td>
+<td
+style="text-align: left;">「中心点命中」和「IoU」两种奖励都能<strong>靠改变框的大小来钻空子</strong>（reward
+hacking），定位质量反而变差</td>
+<td style="text-align: left;">奖励里加框大小约束</td>
+</tr>
+<tr>
+<td style="text-align: left;">更新</td>
+<td style="text-align: left;">GRPO
+的长度偏差鼓励更长的错误回答；难度偏差让模型偏向简单样本</td>
+<td style="text-align: left;">调整长度归一化，加难度感知的缩放</td>
+</tr>
+</tbody>
+</table>
+<p>结果：17K 条公开数据、Qwen2.5-VL-3B，ScreenSpot 90.3、ScreenSpot-Pro
+37.1，超过 UI-TARS-7B。</p>
+</section>
+<section id="gui-g²2025-07-21把二值奖励换成高斯奖励" class="level4">
+<h4>GUI-G²（2025-07-21）：把二值奖励换成高斯奖励</h4>
+<p><a href="https://arxiv.org/abs/2507.15846">GUI-G²</a>（Tang et
+al. 2025）[51]的出发点：「点中 /
+没点中」的二值奖励太稀疏，差一点点和差很远得分一样，没有方向信息。他们统计
+AitW
+里人类的真实点击，发现<strong>点击位置围绕目标中心呈高斯分布</strong>。于是把每个元素建模成二维高斯：</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold-italic">𝝁</mi><mo>=</mo><mo minsize="180%" maxsize="180%" stretchy="true" form="prefix">(</mo><mstyle displaystyle="false"><mfrac><mrow><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>x</mi><mn>2</mn></msub></mrow><mn>2</mn></mfrac></mstyle><mo>,</mo><mstyle displaystyle="false"><mfrac><mrow><msub><mi>y</mi><mn>1</mn></msub><mo>+</mo><msub><mi>y</mi><mn>2</mn></msub></mrow><mn>2</mn></mfrac></mstyle><mo minsize="180%" maxsize="180%" stretchy="true" form="postfix">)</mo><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>σ</mi><mi>x</mi></msub><mo>=</mo><mi>α</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>x</mi><mn>2</mn></msub><mo>−</mo><msub><mi>x</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">)</mo><mo>,</mo><mspace width="1.0em"></mspace><msub><mi>σ</mi><mi>y</mi></msub><mo>=</mo><mi>α</mi><mspace width="0.167em"></mspace><mo stretchy="false" form="prefix">(</mo><msub><mi>y</mi><mn>2</mn></msub><mo>−</mo><msub><mi>y</mi><mn>1</mn></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">
+\boldsymbol\mu=\Big(\tfrac{x_1+x_2}{2},\tfrac{y_1+y_2}{2}\Big),\qquad
+\sigma_x=\alpha\,(x_2-x_1),\quad \sigma_y=\alpha\,(y_2-y_1)
+</annotation></semantics></math></p>
+<ul>
+<li><strong>点奖励</strong>：预测中心在目标高斯下的取值，离中心越远越小，平滑衰减；</li>
+<li><strong>覆盖奖励</strong>：预测框对应的高斯和目标区域的重叠程度；</li>
+<li><strong>自适应方差</strong>：<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+和元素宽高成正比（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\alpha=0.5</annotation></semantics></math>）——小图标要求精确到几个像素，大按钮允许更大偏差；</li>
+<li>总奖励
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">total</mtext></msub><mo>=</mo><mi>ν</mi><msub><mi>R</mi><mtext mathvariant="normal">point</mtext></msub><mo>+</mo><mi>γ</mi><msub><mi>R</mi><mtext mathvariant="normal">coverage</mtext></msub></mrow><annotation encoding="application/x-tex">R_{\text{total}}=\nu R_{\text{point}}+\gamma R_{\text{coverage}}</annotation></semantics></math>（默认
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ν</mi><mo>=</mo><mi>γ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\nu=\gamma=1</annotation></semantics></math>）。</li>
+</ul>
+<p>底座 Qwen2.5-VL-7B，8 张 A100 训一个 epoch：ScreenSpot
+92.0、ScreenSpot-v2 93.3、<strong>ScreenSpot-Pro 47.5</strong>，比
+UI-TARS-72B 最多高 24.7%。</p>
+</section>
+<section id="小结单步-grounding-rl-学到了什么" class="level4">
+<h4>小结：单步 grounding RL 学到了什么</h4>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>工作</strong></th>
+<th style="text-align: left;"><strong>奖励</strong></th>
+<th style="text-align: left;"><strong>数据</strong></th>
+<th style="text-align: left;"><strong>关于推理的结论</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">UI-R1</td>
+<td style="text-align: left;">动作类型 + 点中框（0/1）+ 格式</td>
+<td style="text-align: left;">136 条</td>
+<td style="text-align: left;">grounding 不需要推理</td>
+</tr>
+<tr>
+<td style="text-align: left;">GUI-R1</td>
+<td style="text-align: left;">动作类型 + 点 + 文本 + 格式</td>
+<td style="text-align: left;">3K</td>
+<td style="text-align: left;">同数据下 RL 明显好于 SFT</td>
+</tr>
+<tr>
+<td style="text-align: left;">InfiGUI-R1</td>
+<td style="text-align: left;">加子目标奖励、出错恢复场景</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">需要「先想后做」（偏多步任务）</td>
+</tr>
+<tr>
+<td style="text-align: left;">GUI-G1</td>
+<td style="text-align: left;">点中 / IoU +
+<strong>框大小约束</strong></td>
+<td style="text-align: left;">17K</td>
+<td style="text-align: left;">思维链越长定位越差</td>
+</tr>
+<tr>
+<td style="text-align: left;">GUI-G²</td>
+<td style="text-align: left;"><strong>连续高斯</strong>点奖励 +
+覆盖奖励</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">—</td>
+</tr>
+</tbody>
+</table>
+<p>三条共识：<strong>数据可以很少</strong>（几百到几万条就有效）；<strong>奖励设计决定上限</strong>（二值
+→ 防钻空子 →
+连续稠密）；<strong>单步定位不需要长思维链</strong>。但这些都只是「一步」——奖励靠标注框免费得到，不需要环境。多步任务里，「这条轨迹算不算完成」只能在环境里执行后才知道，这才是下面几节的难点。</p>
+<div class="key">
+<p><strong>一句话</strong>：单步 grounding 是 CUA 里最容易做 RL
+的部分——标注框就是免费的验证器。2025 年的进展集中在奖励形状：从「点中得
+1
+分」到加框大小约束防止钻空子，再到按元素大小自适应的高斯奖励；同时多篇发现定位任务不需要长思维链。</p>
+</div>
+<div class="mine">
+
+</div>
+<div class="check">
+<ol type="1">
+<li>UI-R1 为什么用「点中框」而不用 IoU 作奖励？</li>
+<li>GUI-G1
+说「点中」和「IoU」奖励都能靠框的大小钻空子，模型具体可能怎么钻？</li>
+<li>GUI-G²
+的方差为什么要和元素宽高成正比？如果所有元素用同一个固定方差会怎样？</li>
+</ol>
+</div>
+</section>
+</section>
+</section>
+<section id="七cua-coding" class="level2">
+<h2>七、CUA × coding</h2>
+</section>
+<section id="八对比与小结" class="level2">
+<h2>八、对比与小结</h2>
+</section>
+<section id="附录人与组谱系" class="level2">
+<h2>附录：人与组谱系</h2>
+<p>按组追踪，随章节推进补充。机构取自论文首页署名；标「待核」的尚未在原文确认。</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>组 / 机构</strong></th>
+<th style="text-align: left;"><strong>核心人物（论文署名）</strong></th>
+<th style="text-align: left;"><strong>CUA 相关工作</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Stanford（Percy Liang）</td>
+<td style="text-align: left;">Evan Zheran Liu、Kelvin Guu、Panupong
+Pasupat</td>
+<td style="text-align: left;">MiniWoB++ / WGE（2018.02）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Google DeepMind / Google Research</td>
+<td style="text-align: left;">Kenton Lee、Mandar Joshi、Panupong
+Pasupat、Kristina Toutanova</td>
+<td style="text-align: left;">Pix2Struct（2022.10）→
+Pix2Act（2023.05）</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Izzeddin Gur、Hiroki Furuta、Aleksandra
+Faust（+ 东京大学 Yutaka Matsuo）</td>
+<td style="text-align: left;">WebGUM（2023.05）、WebAgent /
+HTML-T5（2023.07）</td>
+</tr>
+<tr>
+<td style="text-align: left;"></td>
+<td style="text-align: left;">Christopher Rawles、Alice Li、Oriana
+Riva、Timothy Lillicrap</td>
+<td style="text-align: left;">Android in the Wild（2023.07）</td>
+</tr>
+<tr>
+<td style="text-align: left;">OSU NLP（Yu Su、Huan Sun）</td>
+<td style="text-align: left;">Xiang Deng、Boyuan Zheng、Boyu Gou</td>
+<td style="text-align: left;">Mind2Web（2023.06）→ SeeAct（2024.01）→
+UGround（2024.10）</td>
+</tr>
+<tr>
+<td style="text-align: left;">CMU（Graham Neubig、Daniel Fried、Yonatan
+Bisk、Ruslan Salakhutdinov）</td>
+<td style="text-align: left;">Shuyan Zhou、Frank F. Xu、Jing Yu Koh</td>
+<td style="text-align: left;">WebArena（2023.07）→
+VisualWebArena（2024.01）；Shuyan Zhou 也署名 OSWorld；Graham
+Neubig、Frank F. Xu 之后署名 OpenHands（2024.07，编程 agent
+平台）[52]</td>
+</tr>
+<tr>
+<td style="text-align: left;">HKU XLang（Tao Yu）</td>
+<td style="text-align: left;">Tianbao Xie、Danyang Zhang（+
+CMU、Salesforce、Waterloo）</td>
+<td style="text-align: left;">OSWorld（2024.04）；之后
+OSWorld-Verified、Jedi、OpenCUA（待核）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Microsoft Research Redmond（Jianfeng
+Gao）</td>
+<td style="text-align: left;">Chunyuan Li、Jianwei Yang、Hao Zhang、Feng
+Li</td>
+<td style="text-align: left;">SoM（2023.10）；Chunyuan Li 同时是 LLaVA
+共同作者</td>
+</tr>
+<tr>
+<td style="text-align: left;">UW–Madison（Yong Jae Lee）</td>
+<td style="text-align: left;">Haotian Liu（+ Chunyuan Li）</td>
+<td style="text-align: left;">LLaVA（2023.04）→ LLaVA-1.5（2023.10）→
+LLaVA-NeXT（2024.01，博客）</td>
+</tr>
+<tr>
+<td style="text-align: left;">ByteDance + NTU S-Lab（Ziwei Liu）</td>
+<td style="text-align: left;">Bo Li、Yuanhan Zhang、Chunyuan Li、Feng
+Li、Hao Zhang</td>
+<td style="text-align: left;">LLaVA-OneVision（2024.08）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Alibaba Qwen</td>
+<td style="text-align: left;">Jinze Bai、Shuai Bai、Junyang Lin、Jingren
+Zhou</td>
+<td style="text-align: left;">OFA（2022.02，Peng Wang、An Yang、Junyang
+Lin、Shuai Bai、Jingren Zhou 署名）→ Qwen-VL（2023.08）→
+Qwen2-VL（2024.09）→ Qwen2.5-VL（2025.02）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Alibaba X-PLUG（+ 北京交通大学 Jitao
+Sang）</td>
+<td style="text-align: left;">Haiyang Xu、Jiabo Ye、Ming Yan、Junyang
+Wang</td>
+<td style="text-align: left;">mPLUG-Owl（2023.04）→
+Mobile-Agent（2024.01）</td>
+</tr>
+<tr>
+<td style="text-align: left;">清华 + 智谱（Jie Tang）</td>
+<td style="text-align: left;">Wenyi Hong、Weihan Wang、Ming Ding、Yuxiao
+Dong</td>
+<td style="text-align: left;">CogVLM（2023.11）→
+CogAgent（2023.12）</td>
+</tr>
+<tr>
+<td style="text-align: left;">ByteDance Seed</td>
+<td style="text-align: left;">Yujia Qin、Haoming Wang、Junjie
+Fang、Guang Shi</td>
+<td style="text-align: left;">UI-TARS（2025.01）→
+UI-TARS-1.5（2025.04）→ UI-TARS-2（2025.09）</td>
+</tr>
+<tr>
+<td style="text-align: left;">南京大学 + 上海 AI Lab</td>
+<td style="text-align: left;">Kanzhi Cheng、Zhiyong Wu、Qiushi Sun</td>
+<td style="text-align: left;">SeeClick（2024.01）→
+OS-Atlas（2024.10）；Kanzhi Cheng 后署名
+GUI-Actor（2025.06，Microsoft）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tencent</td>
+<td style="text-align: left;">Chi Zhang、Gang Yu</td>
+<td style="text-align: left;">AppAgent（2023.12）</td>
+</tr>
+<tr>
+<td style="text-align: left;">Tencent AI Lab + 浙大 / 西湖大学</td>
+<td style="text-align: left;">Hongliang He、Dong Yu</td>
+<td style="text-align: left;">WebVoyager（2024.01）</td>
+</tr>
+<tr>
+<td style="text-align: left;">SenseTime + 北航</td>
+<td style="text-align: left;">Keqin Chen、Zhao Zhang</td>
+<td style="text-align: left;">Shikra（2023.06）</td>
+</tr>
+</tbody>
+</table>
+<section id="xlang-组tao-yu谱系从-benchmark-到-qwen-cua" class="level3">
+<h3>XLang 组（Tao Yu）谱系：从 benchmark 到 Qwen-CUA</h3>
+<p>只按 arXiv 作者列表整理；机构取自论文首页。</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>时间</strong></th>
+<th style="text-align: left;"><strong>工作</strong></th>
+<th style="text-align: left;"><strong>一作</strong></th>
+<th style="text-align: left;"><strong>组内其他署名</strong></th>
+<th style="text-align: left;"><strong>合作方</strong></th>
+<th style="text-align: left;"><strong>做了什么</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">2022.10</td>
+<td style="text-align: left;">Binder[53]</td>
+<td style="text-align: left;">Zhoujun Cheng</td>
+<td style="text-align: left;">Tianbao Xie</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">LLM 绑定符号语言（SQL / Python）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2023.09</td>
+<td style="text-align: left;">Text2Reward[54]</td>
+<td style="text-align: left;">Tianbao Xie</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">用 LLM 为 RL
+写奖励函数（第六章会对照）</td>
+</tr>
+<tr>
+<td style="text-align: left;">2023.10</td>
+<td style="text-align: left;">Lemur[55]</td>
+<td style="text-align: left;">Yiheng Xu</td>
+<td style="text-align: left;">Zhoujun Cheng</td>
+<td style="text-align: left;">Salesforce</td>
+<td style="text-align: left;">兼顾自然语言和代码的 agent 底座模型</td>
+</tr>
+<tr>
+<td style="text-align: left;">2023.10</td>
+<td style="text-align: left;">OpenAgents[56]</td>
+<td style="text-align: left;">Tianbao Xie</td>
+<td style="text-align: left;">Zhoujun Cheng</td>
+<td style="text-align: left;">Salesforce</td>
+<td style="text-align: left;">数据 / 插件 / Web 三种 agent
+的开放平台</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024.04</td>
+<td style="text-align: left;"><strong>OSWorld</strong>[1]</td>
+<td style="text-align: left;">Tianbao Xie</td>
+<td style="text-align: left;">Danyang Zhang、Yiheng Xu、Zhoujun
+Cheng</td>
+<td style="text-align: left;">CMU（Shuyan
+Zhou）、Salesforce、Waterloo</td>
+<td style="text-align: left;">真实电脑环境 + 执行式评测</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024.07</td>
+<td style="text-align: left;">Spider2-V[57]</td>
+<td style="text-align: left;">Ruisheng Cao</td>
+<td style="text-align: left;">Danyang Zhang、Tianbao Xie</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">数据科学与工程工作流的多模态 agent
+基准，494 题</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024.12</td>
+<td style="text-align: left;"><strong>Aguvis</strong>[58]</td>
+<td style="text-align: left;">Yiheng Xu</td>
+<td style="text-align: left;">Junli Wang、Dunjie Lu、Tianbao Xie</td>
+<td style="text-align: left;">Salesforce</td>
+<td style="text-align: left;">纯视觉 GUI agent；先 grounding
+再规划推理两阶段；<strong>以 Qwen2-VL 为骨干</strong>，理由是其 NaViT
+式编码器原生支持动态分辨率</td>
+</tr>
+<tr>
+<td style="text-align: left;">2024.12</td>
+<td style="text-align: left;">AgentTrek[59]</td>
+<td style="text-align: left;">Yiheng Xu</td>
+<td style="text-align: left;">Dunjie Lu、Junli Wang</td>
+<td style="text-align: left;">Salesforce</td>
+<td style="text-align: left;">从网上教程合成 web agent 轨迹，VLM
+执行、VLM 评判</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025.02</td>
+<td style="text-align: left;"><strong>Qwen2.5-VL</strong>[26]</td>
+<td style="text-align: left;">（Qwen 团队）</td>
+<td style="text-align: left;"><strong>Yiheng Xu、Tianbao Xie
+在作者列表中</strong></td>
+<td style="text-align: left;">Alibaba Qwen</td>
+<td style="text-align: left;">agent 数据：每步推理过程的标注方式引用 Xu
+et al. 2024（即 Aguvis）；agent 表格里拿 Aguvis-72B 作对比</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025.05</td>
+<td style="text-align: left;">Jedi / OSWorld-G[60]</td>
+<td style="text-align: left;">Tianbao Xie</td>
+<td style="text-align: left;">Junli Wang、Xinyuan Wang</td>
+<td style="text-align: left;">Salesforce</td>
+<td style="text-align: left;">400 万条 grounding 合成数据 + 564 条
+grounding 基准</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025.07</td>
+<td style="text-align: left;">OSWorld-Verified[4]</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">多家机构反馈</td>
+<td style="text-align: left;">修复约 300 个问题、上 AWS</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025.08</td>
+<td style="text-align: left;"><strong>OpenCUA</strong>[61]</td>
+<td style="text-align: left;">Xinyuan Wang</td>
+<td style="text-align: left;">Tianbao Xie、Junli Wang、Dunjie Lu</td>
+<td style="text-align: left;"><strong>Moonshot AI</strong>（Zhilin
+Yang、Flood Sung）</td>
+<td style="text-align: left;">标注工具 + AgentNet 数据集（3 个 OS、200+
+应用）；<strong>骨干为 Qwen2.5-VL-7B / 32B / 72B</strong>，也试了
+Qwen2-VL 和 Kimi-VL-A3B</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025.10</td>
+<td style="text-align: left;">VideoAgentTrek[62]</td>
+<td style="text-align: left;">Dunjie Lu</td>
+<td style="text-align: left;">Yiheng Xu、Junli Wang</td>
+<td style="text-align: left;"><strong>Qwen 团队</strong>（Jingren
+Zhou、Junyang Lin、Binyuan Hui 署名）</td>
+<td style="text-align: left;">从 3.9 万个 YouTube 教程视频自动挖出 152
+万步交互数据，用于 computer use 预训练</td>
+</tr>
+<tr>
+<td style="text-align: left;">2025.11</td>
+<td style="text-align: left;">Qwen3-VL[63]</td>
+<td style="text-align: left;">（Qwen 团队）</td>
+<td style="text-align: left;">Tianbao Xie、Yiheng Xu 在作者列表中</td>
+<td style="text-align: left;">Alibaba Qwen</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026.02</td>
+<td style="text-align: left;">Kimi K2.5</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">Xinyuan Wang、Tao Yu 在作者列表中</td>
+<td style="text-align: left;">Moonshot AI</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026.05</td>
+<td style="text-align: left;">CUA-Gym[64]</td>
+<td style="text-align: left;">Bowen Wang</td>
+<td style="text-align: left;">Dunjie Lu、Junli Wang</td>
+<td style="text-align: left;">Salesforce、<strong>Qwen
+团队</strong>（Junyang Lin、Dayiheng Liu）</td>
+<td style="text-align: left;">自动同时生成任务、环境状态和奖励函数；在
+Qwen3.5 MoE 上做 RLVR，OSWorld-Verified 72.6%</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026.06</td>
+<td style="text-align: left;">OSWorld 2.0[43]</td>
+<td style="text-align: left;">Mengqi Yuan</td>
+<td style="text-align: left;">Tianbao Xie、Tao Yu</td>
+<td style="text-align: left;">—</td>
+<td style="text-align: left;">长程工作流基准</td>
+</tr>
+<tr>
+<td style="text-align: left;">2026.08</td>
+<td style="text-align: left;"><strong>Qwen-CUA</strong>[65]</td>
+<td style="text-align: left;">Dunjie Lu</td>
+<td style="text-align: left;">Tianbao Xie、Yiheng Xu、Danyang
+Zhang、Junli Wang、Tao Yu</td>
+<td style="text-align: left;"><strong>Qwen 团队，Alibaba</strong></td>
+<td style="text-align: left;">397B-A17B 原生 computer-use 模型；近 10 万
+vCPU、几万个并发环境、约 4 万个可验证任务</td>
+</tr>
+</tbody>
+</table>
+<p><strong>这条线的结构</strong>：benchmark（OSWorld）→ grounding
+数据（Jedi）→ 开放模型与数据（Aguvis、OpenCUA）→
+轨迹合成（AgentTrek、VideoAgentTrek）→ RL 环境（CUA-Gym）→
+产品级模型（Qwen-CUA）→ 新 benchmark（OSWorld
+2.0）。同一批人把「评测—数据—训练—模型」整条链都做了一遍。</p>
+<p><strong>和 Qwen2.5-VL、OpenCUA 的关系</strong>：</p>
+<ol type="1">
+<li>Aguvis（2024.12）建在 <strong>Qwen2-VL</strong> 上；</li>
+<li>Qwen2.5-VL（2025.02）的作者列表里有 Yiheng Xu、Tianbao Xie，agent
+数据的推理标注方式沿用 Aguvis，并在 agent 评测表里直接和 Aguvis-72B
+比（ScreenSpot：Aguvis 89.2、Qwen2.5-VL 87.1；OSWorld：Aguvis
+10.26、Qwen2.5-VL 8.83）；</li>
+<li>OpenCUA（2025.08）再以 <strong>Qwen2.5-VL</strong> 为骨干，并和
+Moonshot 合作；</li>
+<li>之后 VideoAgentTrek、CUA-Gym 有 Qwen 核心成员署名，最终 Qwen-CUA 由
+Qwen 团队发布、XLang 成员署名。</li>
+</ol>
+<p>也就是一个「开源基模 → 学术组做 CUA 数据和模型 →
+经验回流进下一代基模」的循环。</p>
+<p><strong>合作方的变化</strong>：2023–2025 年主要和 Salesforce（Caiming
+Xiong）合作；2025 年起分别与 Moonshot（OpenCUA、Kimi K2.5）和
+Qwen（Qwen2.5-VL、Qwen3-VL、VideoAgentTrek、CUA-Gym、Qwen-CUA）合作。</p>
+<p><strong>两位贯穿这条线的作者</strong>：Junli Wang 署名了
+Aguvis、AgentTrek、Jedi、OpenCUA、VideoAgentTrek、CUA-Gym、Qwen-CUA，几乎贯穿这条线的数据和训练部分；Zhoujun
+Cheng 署名了 Binder、Lemur、OpenAgents、OSWorld，之后有
+CocoaBench（2026.04，与 Junli Wang 同署名）。</p>
+<p><strong>已能看出的连线</strong>：</p>
+<ul>
+<li><strong>Panupong Pasupat</strong>：Stanford 的 MiniWoB++（2018）→
+Google DeepMind 的 Pix2Act（2023）。</li>
+<li><strong>OSU NLP</strong>：Mind2Web 的作者 Boyuan Zheng 一作了
+SeeAct，同一组从「读 HTML」走到「GPT-4V 看截图」。</li>
+<li><strong>Shuyan Zhou</strong>：WebArena 一作，也在 OSWorld
+作者列表里——「可交互环境 + 程序检查」范式从 web
+搬到整台电脑，有人员上的直接连接。</li>
+<li><strong>Zhe Gan、Yinfei Yang</strong>（Apple）：Ferret（2023.10）→
+Ferret-UI（2024.04）→ MM1（2024.03），通用 VLM 和移动 UI
+模型出自同一圈人。</li>
+<li><strong>Yiheng
+Xu</strong>：MarkupLM（MSRA，2021）第二作者，OSWorld（2024）作者列表里也有同名作者，是否同一人待核。</li>
+<li><strong>Chunyuan
+Li</strong>：LLaVA、LLaVA-1.5、SoM、LLaVA-NeXT、LLaVA-OneVision
+都署名，横跨 Microsoft Research 和 ByteDance 两段。</li>
+</ul>
+<p><strong>参考资料</strong></p>
+<p>[1] Xie et al.：<a href="https://arxiv.org/abs/2404.07972">OSWorld:
+Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer
+Environments</a>（§2.1–2.4、§4.1–4.2）</p>
+<p>[2] Zheng et al.：<a
+href="https://arxiv.org/abs/2401.01614">GPT-4V(ision) is a Generalist
+Web Agent, if Grounded</a>（SeeAct）</p>
+<p>[3] Qin et al.：<a href="https://arxiv.org/abs/2501.12326">UI-TARS:
+Pioneering Automated GUI Interaction with Native Agents</a></p>
+<p>[4] XLANG Lab：<a
+href="https://xlang.ai/blog/osworld-verified">Introducing
+OSWorld-Verified</a>（2025-07-28）</p>
+<p>[5] Liu et al.：<a
+href="https://arxiv.org/abs/1802.08802">Reinforcement Learning on Web
+Interfaces Using Workflow-Guided Exploration</a>（MiniWoB++）</p>
+<p>[6] Deng et al.：<a href="https://arxiv.org/abs/2306.06070">Mind2Web:
+Towards a Generalist Agent for the Web</a></p>
+<p>[7] OpenAI：<a
+href="https://openai.com/index/gpt-4v-system-card/">GPT-4V(ision) system
+card</a>（2023-09-25）</p>
+<p>[8] Zhou et al.：<a href="https://arxiv.org/abs/2307.13854">WebArena:
+A Realistic Web Environment for Building Autonomous Agents</a></p>
+<p>[9] Rawles et al.：<a href="https://arxiv.org/abs/2307.10088">Android
+in the Wild: A Large-Scale Dataset for Android Device Control</a></p>
+<p>[10] Gur et al.：<a href="https://arxiv.org/abs/2307.12856">A
+Real-World WebAgent with Planning, Long Context Understanding, and
+Program Synthesis</a></p>
+<p>[11] Shaw et al.：<a href="https://arxiv.org/abs/2306.00245">From
+Pixels to UI Actions: Learning to Follow Instructions via Graphical User
+Interfaces</a>（Pix2Act）</p>
+<p>[12] Furuta et al.：<a
+href="https://arxiv.org/abs/2305.11854">Multimodal Web Navigation with
+Instruction-Finetuned Foundation Models</a>（WebGUM）</p>
+<p>[13] Yang et al.：<a
+href="https://arxiv.org/abs/2310.11441">Set-of-Mark Prompting Unleashes
+Extraordinary Visual Grounding in GPT-4V</a></p>
+<p>[14] Zhang et al.：<a
+href="https://arxiv.org/abs/2312.13771">AppAgent: Multimodal Agents as
+Smartphone Users</a>（§3.1）</p>
+<p>[15] Wang et al.：<a
+href="https://arxiv.org/abs/2401.16158">Mobile-Agent: Autonomous
+Multi-Modal Mobile Device Agent with Visual Perception</a></p>
+<p>[16] He et al.：<a
+href="https://arxiv.org/abs/2401.13919">WebVoyager: Building an
+End-to-End Web Agent with Large Multimodal Models</a></p>
+<p>[17] OpenAI：<a
+href="https://openai.com/index/gpt-4-research/">GPT-4</a>（2023-03-14）</p>
+<p>[18] OpenAI：<a
+href="https://openai.com/index/new-models-and-developer-products-announced-at-devday/">New
+models and developer products announced at DevDay</a>（2023-11-06）</p>
+<p>[19] Google：<a
+href="https://blog.google/technology/ai/google-gemini-ai/">Introducing
+Gemini</a>（2023-12-06）</p>
+<p>[20] Anthropic：<a
+href="https://www.anthropic.com/news/claude-3-family">Introducing the
+next generation of Claude</a>（2024-03-04）</p>
+<p>[21] OpenAI：<a href="https://openai.com/index/hello-gpt-4o/">Hello
+GPT-4o</a>（2024-05-13）</p>
+<p>[22] Anthropic：<a
+href="https://www.anthropic.com/news/claude-3-5-sonnet">Introducing
+Claude 3.5 Sonnet</a>（2024-06-21）</p>
+<p>[23] OpenAI：<a
+href="https://openai.com/index/introducing-openai-o1-preview/">Introducing
+OpenAI o1</a>（2024-09-12）</p>
+<p>[24] Anthropic：<a
+href="https://www.anthropic.com/news/3-5-models-and-computer-use">Computer
+use, Claude 3.5 Sonnet, and Claude 3.5 Haiku</a>（2024-10-22）</p>
+<p>[25] OpenAI：<a
+href="https://openai.com/index/computer-using-agent/">Computer-Using
+Agent</a>（2025-01-23）</p>
+<p>[26] Bai et al.：<a
+href="https://arxiv.org/abs/2502.13923">Qwen2.5-VL Technical
+Report</a>；博客 <a
+href="https://qwenlm.github.io/blog/qwen2.5-vl/">Qwen2.5
+VL</a>（2025-01-26）</p>
+<p>[27] OpenAI：<a
+href="https://openai.com/index/introducing-o3-and-o4-mini/">Introducing
+OpenAI o3 and o4-mini</a>（2025-04-16）</p>
+<p>[28] Li et al.：<a href="https://arxiv.org/abs/2110.08518">MarkupLM:
+Pre-training of Text and Markup Language for Visually-rich Document
+Understanding</a></p>
+<p>[29] Lee et al.：<a
+href="https://arxiv.org/abs/2210.03347">Pix2Struct: Screenshot Parsing
+as Pretraining for Visual Language Understanding</a></p>
+<p>[30] Hong et al.：<a
+href="https://arxiv.org/abs/2312.08914">CogAgent: A Visual Language
+Model for GUI Agents</a></p>
+<p>[31] Baechler et al.：<a
+href="https://arxiv.org/abs/2402.04615">ScreenAI: A Vision-Language
+Model for UI and Infographics Understanding</a></p>
+<p>[32] Li et al.：<a
+href="https://arxiv.org/abs/2504.07981">ScreenSpot-Pro: GUI Grounding
+for Professional High-Resolution Computer Use</a></p>
+<p>[33] Wu et al.：<a href="https://arxiv.org/abs/2506.03143">GUI-Actor:
+Coordinate-Free Visual Grounding for GUI Agents</a></p>
+<p>[34] Jiang et al.：<a href="https://arxiv.org/abs/2512.05941">Zoom
+in, Click out: Unlocking and Evaluating the Potential of Zooming for GUI
+Grounding</a>（ZoomClick）</p>
+<p>[35] Cheng et al.：<a
+href="https://arxiv.org/abs/2401.10935">SeeClick: Harnessing GUI
+Grounding for Advanced Visual GUI Agents</a></p>
+<p>[36] Wu et al.：<a href="https://arxiv.org/abs/2410.23218">OS-ATLAS:
+A Foundation Action Model for Generalist GUI Agents</a></p>
+<p>[37] Gou et al.：<a
+href="https://arxiv.org/abs/2410.05243">Navigating the Digital World as
+Humans Do: Universal Visual Grounding for GUI Agents</a>（UGround）</p>
+<p>[38] Koh et al.：<a
+href="https://arxiv.org/abs/2401.13649">VisualWebArena: Evaluating
+Multimodal Agents on Realistic Visual Web Tasks</a></p>
+<p>[39] Anthropic：<a
+href="https://www.anthropic.com/news/claude-sonnet-4-5">Introducing
+Claude Sonnet 4.5</a>（2025-09-29）</p>
+<p>[40] Anthropic：<a
+href="https://www.anthropic.com/news/claude-sonnet-4-6">Introducing
+Claude Sonnet 4.6</a>（2026-02-17）</p>
+<p>[41] OpenAI：<a
+href="https://openai.com/index/introducing-gpt-5-4/">Introducing
+GPT-5.4</a>（2026-03-05）</p>
+<p>[42] Anthropic：<a
+href="https://www.anthropic.com/news/claude-opus-4-8">Introducing Claude
+Opus 4.8</a>（2026-05-28）</p>
+<p>[43] Yuan et al.：<a href="https://arxiv.org/abs/2606.29537">OSWorld
+2.0: Benchmarking Computer Use Agents on Long-Horizon Real-World
+Tasks</a></p>
+<p>[44] Anthropic：<a
+href="https://www.anthropic.com/news/developing-computer-use">Developing
+a computer use model</a>（2024-10-22）</p>
+<p>[45] ByteDance Seed：<a
+href="https://github.com/bytedance/UI-TARS">UI-TARS GitHub
+README</a>（UI-TARS-1.5，2025-04-16）</p>
+<p>[46] Wang et al.：<a
+href="https://arxiv.org/abs/2509.02544">UI-TARS-2 Technical Report:
+Advancing GUI Agent with Multi-Turn Reinforcement Learning</a></p>
+<p>[47] Lu et al.：<a href="https://arxiv.org/abs/2503.21620">UI-R1:
+Enhancing Efficient Action Prediction of GUI Agents by Reinforcement
+Learning</a></p>
+<p>[48] Luo et al.：<a href="https://arxiv.org/abs/2504.10458">GUI-R1: A
+Generalist R1-Style Vision-Language Action Model For GUI Agents</a></p>
+<p>[49] Liu et al.：<a
+href="https://arxiv.org/abs/2504.14239">InfiGUI-R1: Advancing Multimodal
+GUI Agents from Reactive Actors to Deliberative Reasoners</a></p>
+<p>[50] Zhou et al.：<a href="https://arxiv.org/abs/2505.15810">GUI-G1:
+Understanding R1-Zero-Like Training for Visual Grounding in GUI
+Agents</a></p>
+<p>[51] Tang et al.：<a href="https://arxiv.org/abs/2507.15846">GUI-G²:
+Gaussian Reward Modeling for GUI Grounding</a></p>
+<p>[52] Wang et al.：<a
+href="https://arxiv.org/abs/2407.16741">OpenHands: An Open Platform for
+AI Software Developers as Generalist Agents</a></p>
+<p>[53] Cheng et al.：<a href="https://arxiv.org/abs/2210.02875">Binding
+Language Models in Symbolic Languages</a>（Binder）</p>
+<p>[54] Xie et al.：<a
+href="https://arxiv.org/abs/2309.11489">Text2Reward: Reward Shaping with
+Language Models for Reinforcement Learning</a></p>
+<p>[55] Xu et al.：<a href="https://arxiv.org/abs/2310.06830">Lemur:
+Harmonizing Natural Language and Code for Language Agents</a></p>
+<p>[56] Xie et al.：<a
+href="https://arxiv.org/abs/2310.10634">OpenAgents: An Open Platform for
+Language Agents in the Wild</a></p>
+<p>[57] Cao et al.：<a
+href="https://arxiv.org/abs/2407.10956">Spider2-V: How Far Are
+Multimodal Agents From Automating Data Science and Engineering
+Workflows?</a></p>
+<p>[58] Xu et al.：<a href="https://arxiv.org/abs/2412.04454">Aguvis:
+Unified Pure Vision Agents for Autonomous GUI Interaction</a></p>
+<p>[59] Xu et al.：<a href="https://arxiv.org/abs/2412.09605">AgentTrek:
+Agent Trajectory Synthesis via Guiding Replay with Web Tutorials</a></p>
+<p>[60] Xie et al.：<a href="https://arxiv.org/abs/2505.13227">Scaling
+Computer-Use Grounding via User Interface Decomposition and
+Synthesis</a>（Jedi / OSWorld-G）</p>
+<p>[61] Wang et al.：<a href="https://arxiv.org/abs/2508.09123">OpenCUA:
+Open Foundations for Computer-Use Agents</a></p>
+<p>[62] Lu et al.：<a
+href="https://arxiv.org/abs/2510.19488">VideoAgentTrek: Computer Use
+Pretraining from Unlabeled Videos</a></p>
+<p>[63] Bai et al.：<a href="https://arxiv.org/abs/2511.21631">Qwen3-VL
+Technical Report</a></p>
+<p>[64] Wang et al.：<a href="https://arxiv.org/abs/2605.25624">CUA-Gym:
+Scaling Verifiable Training Environments and Tasks for Computer-Use
+Agents</a></p>
+<p>[65] Lu et al.：<a href="https://arxiv.org/abs/2608.02352">Qwen-CUA:
+Native Computer Use for (almost) Everything</a></p>
+</section>
+</section>
+    <div class="foot">由 labs/learning-notes/build.sh 从 Markdown 生成。</div>
+  </article>
+</div>
+
+<script>
+(() => {
+  const root=document.documentElement, btn=document.getElementById("themebtn");
+  const sysDark=()=>window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches;
+  try{ const s=localStorage.getItem("ynotes-theme"); if(s) root.dataset.theme=s; }catch(e){}
+  btn.onclick=()=>{ const cur=root.dataset.theme||(sysDark()?"dark":"light"); const nx=cur==="dark"?"light":"dark"; root.dataset.theme=nx; try{ localStorage.setItem("ynotes-theme",nx); }catch(e){} };
+  const tb=document.getElementById("tocbtn"), toc=document.getElementById("toc");
+  tb.onclick=()=>{ const o=toc.classList.toggle("open"); tb.setAttribute("aria-expanded",String(o)); };
+  document.querySelectorAll(".prose table").forEach(t=>{ const w=document.createElement("div"); w.className="tbl"; t.parentNode.insertBefore(w,t); w.appendChild(t); });
+  const links=[...toc.querySelectorAll("a")], map=new Map(links.map(a=>[decodeURIComponent(a.hash.slice(1)),a]));
+  if("IntersectionObserver" in window){ const io=new IntersectionObserver(es=>{ es.forEach(e=>{ if(e.isIntersecting){ links.forEach(a=>a.classList.remove("on")); const a=map.get(e.target.id); if(a) a.classList.add("on"); } }); },{rootMargin:"-80px 0px -70% 0px"});
+    document.querySelectorAll(".prose h2[id],.prose h3[id]").forEach(h=>io.observe(h)); }
+})();
+</script>
+<script>/* Yuanbo's Notes — animation widgets (FastRUA stage style: black ground, one teal, greys, red only for loss).
+   Usage in Markdown:  ::: {.anim data-anim="patch"}  …fallback text…  :::
+   Each widget = a list of scenes drawn on one 960×540 canvas, with scene buttons, play/pause and optional actions. */
+(() => {
+  const C = { bg:"#000000", panel:"#0B0C0D", panel2:"#1D1F22", line:"#1F2124", line2:"#2A2D31",
+    text:"#F2F3F5", text2:"#B4B8BE", text3:"#7F858D", teal:"#17888C", tealhi:"#48B0B4", tealsoft:"#0E5B5F",
+    grey:"#50545A", grey2:"#383B40", red:"#E8596B" };
+  const SANS = '"IBM Plex Sans","PingFang SC","Noto Sans SC",system-ui,sans-serif';
+  const MONO = '"IBM Plex Mono",ui-monospace,Menlo,monospace';
+  const W = 960, H = 540;
+
+  // ---------- math helpers ----------
+  function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function gaussFn(R){ return () => { const u = 1 - R(), v = R(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }; }
+  function inverse(M){ const n=M.length, A=M.map((r,i)=>[...r,...Array.from({length:n},(_,j)=>i===j?1:0)]);
+    for(let c=0;c<n;c++){ let p=c; for(let r=c+1;r<n;r++) if(Math.abs(A[r][c])>Math.abs(A[p][c])) p=r; [A[c],A[p]]=[A[p],A[c]];
+      const d=A[c][c]; for(let j=0;j<2*n;j++) A[c][j]/=d;
+      for(let r=0;r<n;r++) if(r!==c){ const f=A[r][c]; for(let j=0;j<2*n;j++) A[r][j]-=f*A[c][j]; } }
+    return A.map(r=>r.slice(n)); }
+  const T = M => M[0].map((_,j)=>M.map(r=>r[j]));
+  const mm = (A,B) => A.map(r=>B[0].map((_,j)=>r.reduce((s,v,k)=>s+v*B[k][j],0)));
+  const mv = (M,x) => M.map(r=>r.reduce((s,w,j)=>s+w*x[j],0));
+  function pinv(Wm){ const d=Wm.length, n=Wm[0].length;   // Moore–Penrose for full-rank W
+    if(d>=n) return mm(inverse(mm(T(Wm),Wm)),T(Wm));
+    return mm(T(Wm),inverse(mm(Wm,T(Wm)))); }
+
+  // ---------- drawing helpers ----------
+  function mkCtx(g){
+    const text=(s,x,y,o={})=>{ const {size=15,color=C.text,mono=false,align="left",base="alphabetic",weight=400}=o;
+      g.fillStyle=color; g.textAlign=align; g.textBaseline=base; g.font=`${weight} ${size}px ${mono?MONO:SANS}`; g.fillText(s,x,y); };
+    const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+    const mix=(a,b,t)=>{ const A=hex(a),B=hex(b); return `rgb(${A.map((v,i)=>Math.round(v*(1-t)+B[i]*t)).join(",")})`; };
+    const signed=v=> v>=0 ? mix(C.panel2,C.tealhi,Math.min(1,v/1.4)) : mix(C.panel2,"#C9CDD2",Math.min(1,-v/1.4));
+    const gray=v=> mix("#050505",C.text,Math.max(0,Math.min(1,v)));
+    const grid=(x,y,cell,rows,cols,fn,o={})=>{ const {hl=null,hlColor=C.tealhi,gap=1}=o;
+      for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ g.fillStyle=fn(r,c); g.fillRect(x+c*cell,y+r*cell,cell-gap,cell-gap); }
+      g.strokeStyle=C.line2; g.lineWidth=1; g.strokeRect(x-0.5,y-0.5,cols*cell,rows*cell);
+      if(hl){ g.strokeStyle=hlColor; g.lineWidth=2; g.strokeRect(x+hl.c*cell-1.5,y+hl.r*cell-1.5,(hl.w||1)*cell+2,(hl.h||1)*cell+2); } };
+    const arrow=(x1,y1,x2,y2,color=C.text3)=>{ g.strokeStyle=color; g.fillStyle=color; g.lineWidth=1.5; g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke();
+      const a=Math.atan2(y2-y1,x2-x1); g.beginPath(); g.moveTo(x2,y2); g.lineTo(x2-8*Math.cos(a-0.45),y2-8*Math.sin(a-0.45)); g.lineTo(x2-8*Math.cos(a+0.45),y2-8*Math.sin(a+0.45)); g.closePath(); g.fill(); };
+    const label=(s,x,y,color=C.text3)=>text(s.toUpperCase?s:s,x,y,{size:12,color,mono:true});
+    const hbar=(x,y,w,h,frac,color)=>{ g.fillStyle=C.panel2; g.fillRect(x,y,w,h); g.fillStyle=color; g.fillRect(x,y,Math.max(0,Math.min(1,frac))*w,h); };
+    return {g,text,mix,signed,gray,grid,arrow,label,hbar,C};
+  }
+
+  // ---------- Stage ----------
+  function Stage(root, scenes, state={}){
+    root.innerHTML="";
+    const fig=document.createElement("figure"); fig.className="anim-fig";
+    const stage=document.createElement("div"); stage.className="anim-stage";
+    const cv=document.createElement("canvas"); cv.setAttribute("role","img");
+    stage.appendChild(cv); fig.appendChild(stage);
+    const bar=document.createElement("div"); bar.className="anim-bar";
+    const steps=document.createElement("div"); steps.className="anim-steps";
+    const acts=document.createElement("div"); acts.className="anim-acts";
+    const prev=btn("上一步"), play=btn("暂停"), next=btn("下一步");
+    bar.append(steps,acts,prev,play,next); fig.appendChild(bar);
+    const cap=document.createElement("figcaption"); fig.appendChild(cap); root.appendChild(fig);
+    function btn(s){ const b=document.createElement("button"); b.type="button"; b.textContent=s; return b; }
+    const dpr=Math.min(window.devicePixelRatio||1,2); cv.width=W*dpr; cv.height=H*dpr;
+    const g=cv.getContext("2d"); g.scale(dpr,dpr); const K=mkCtx(g);
+    let i=0, playing=!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches), t0=performance.now(), visible=true;
+    scenes.forEach((s,k)=>{ const b=btn(String(k+1)); b.setAttribute("aria-label",s.title); b.onclick=()=>go(k); steps.appendChild(b); });
+    function go(k){ i=(k+scenes.length)%scenes.length; t0=performance.now(); const s=scenes[i];
+      [...steps.children].forEach((b,j)=>b.setAttribute("aria-pressed",String(j===i)));
+      cap.innerHTML=`<b>${s.title}</b>${s.text}`; cv.setAttribute("aria-label",s.title);
+      acts.innerHTML=""; (s.actions||[]).forEach(a=>{ const b=btn(typeof a.label==="function"?a.label(state):a.label); b.onclick=()=>{ a.run(state); go(i); }; acts.appendChild(b); });
+      draw(); }
+    function draw(){ g.fillStyle=C.bg; g.fillRect(0,0,W,H); scenes[i].draw(K,state,(performance.now()-t0)/1000);
+      K.text(`${i+1} / ${scenes.length}`,W-20,28,{size:12,color:C.text3,mono:true,align:"right"}); }
+    prev.onclick=()=>go(i-1); next.onclick=()=>go(i+1);
+    const setPlay=p=>{ playing=p; play.textContent=p?"暂停":"播放"; play.setAttribute("aria-pressed",String(p)); };
+    play.onclick=()=>setPlay(!playing); setPlay(playing);
+    cv.addEventListener("click",e=>{ const s=scenes[i]; if(!s.onClick) return; const r=cv.getBoundingClientRect();
+      if(s.onClick((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height,state)){ setPlay(false); draw(); } });
+    if("IntersectionObserver" in window) new IntersectionObserver(es=>{ visible=es[0].isIntersecting; }).observe(fig);
+    (function loop(){ if(playing&&visible&&scenes[i].animate) draw(); requestAnimationFrame(loop); })();
+    if(document.fonts&&document.fonts.ready) document.fonts.ready.then(draw);
+    go(0);
+  }
+
+  // =====================================================================
+  // 1. patch — how a pixel's position inside a patch survives patch embedding
+  // =====================================================================
+  function patchWidget(root){
+    const R=rng(7), G=gaussFn(R), P=4, N=16;
+    const Wm=Array.from({length:16},()=>Array.from({length:N},()=>G()*0.6));
+    const Wi=inverse(Wm); const PE=Array.from({length:4},()=>Array.from({length:16},()=>G()*0.45));
+    const st={dot:{r:1,c:2}, painted:null, caseB:false};
+    const path=[[1,2],[1,3],[2,3],[3,3],[3,2],[2,1],[1,1],[1,5],[2,6],[5,6],[6,2],[1,2]];
+    const IMG={x:40,y:100,cell:34};
+    const pidx=(r,c)=>(r>=4?2:0)+(c>=4?1:0);
+    const imgOf=(d)=>{ const m=Array.from({length:8},()=>Array(8).fill(0)); m[d.r][d.c]=1; return m; };
+    const patchOf=(pi,src)=>{ const R0=pi>=2?4:0,C0=pi%2?4:0,x=[]; for(let u=0;u<P;u++) for(let v=0;v<P;v++) x.push(src[R0+u][C0+v]); return x; };
+    function autoDot(t){ const k=Math.floor(t/0.9)%path.length; st.dot={r:path[k][0],c:path[k][1]}; }
+    function image(K,src,lab,showBox=true){ const {x,y,cell}=IMG;
+      K.grid(x,y,cell,8,8,(r,c)=>K.gray(src[r][c]));
+      K.g.strokeStyle=C.teal; K.g.lineWidth=1.5; K.g.strokeRect(x-1,y-1,8*cell+1,8*cell+1);
+      K.g.beginPath(); K.g.moveTo(x+4*cell-0.5,y); K.g.lineTo(x+4*cell-0.5,y+8*cell); K.g.moveTo(x,y+4*cell-0.5); K.g.lineTo(x+8*cell,y+4*cell-0.5); K.g.stroke();
+      [0,1,2,3].forEach(k=>K.label(`patch ${k}`,x+(k%2)*4*cell+6,y+(k>=2?4:0)*cell+16,C.teal));
+      if(showBox){ const pi=pidx(st.dot.r,st.dot.c),R0=pi>=2?4:0,C0=pi%2?4:0; K.g.strokeStyle=C.tealhi; K.g.lineWidth=2.5; K.g.strokeRect(x+C0*cell-2,y+R0*cell-2,4*cell+3,4*cell+3); }
+      K.label(lab,x,y-14); }
+    const click=(x,y)=>{ const c=Math.floor((x-IMG.x)/IMG.cell), r=Math.floor((y-IMG.y)/IMG.cell); if(r>=0&&r<8&&c>=0&&c<8){ st.dot={r,c}; st.manual=true; return true; } return false; };
+    const tick=t=>{ if(!st.manual) autoDot(t); };
+    Stage(root,[
+      { title:"切成 patch", text:"8×8 的小图切成 2×2 个 4×4 的 patch。亮点在图上移动，青色框是它所在的 patch。模型要定位它，需要两条信息：在哪个 patch，以及在 patch 里的哪个位置。点图上的格子可以手动放亮点。",
+        animate:true, onClick:click,
+        draw(K,_,t){ tick(t); image(K,imgOf(st.dot),"8×8 图像 · 2×2 个 patch"); const pi=pidx(st.dot.r,st.dot.c);
+          K.label("亮点",380,150); K.text(`图像第 ${st.dot.r} 行、第 ${st.dot.c} 列`,380,184,{size:22});
+          K.text(`= patch ${pi} 内的 (u, v) = (${st.dot.r%4}, ${st.dot.c%4})`,380,220,{size:22,color:C.tealhi});
+          K.text("① 在哪个 patch",400,300,{size:18,color:C.text2}); K.text("② 在 patch 里的哪个位置",400,334,{size:18,color:C.tealhi});
+          K.text("后面几步说明这两条信息分别由谁负责。",380,392,{size:15,color:C.text3}); } },
+      { title:"展平成向量", text:"4×4 的 patch 按行展平成 16 维向量 x，patch 内第 (u, v) 个像素落在第 j = 4u + v 位。真实 ViT 里，14×14 的 RGB patch 展平后是 588 维。",
+        animate:true, onClick:click,
+        draw(K,_,t){ tick(t); image(K,imgOf(st.dot),"图像"); const pi=pidx(st.dot.r,st.dot.c), x=patchOf(pi,imgOf(st.dot)), j=x.indexOf(1);
+          K.label(`patch ${pi}`,400,126); K.grid(400,136,40,4,4,(r,c)=>K.gray(x[r*4+c]),{hl:{r:Math.floor(j/4),c:j%4}});
+          K.arrow(568,216,612,216); K.label("展平",572,202);
+          K.label("x · 16 维",400,352); K.grid(400,362,33,1,16,(r,c)=>K.gray(x[c]),{hl:{r:0,c:j}});
+          for(let k=0;k<16;k++) K.text(String(k),400+k*33+16,412,{size:11,mono:true,color:k===j?C.tealhi:C.text3,align:"center"});
+          K.text(`j = 4u + v = 4·${Math.floor(j/4)} + ${j%4} = ${j}`,400,452,{size:20,mono:true,color:C.tealhi}); } },
+      { title:"乘 W：亮的像素选中 W 的一列", text:"patch 嵌入是线性投影 t = Wx + b。x 只有第 j 位是 1，Wx 正好是 W 的第 j 列。像素换位置，选中的就是另一列，token 整体都变——patch 内的位置被编码成「哪一列被激活」。青色为正，浅灰为负。",
+        animate:true,
+        draw(K,_,t){ tick(t); const pi=pidx(st.dot.r,st.dot.c), x=patchOf(pi,imgOf(st.dot)), j=x.indexOf(1), tok=mv(Wm,x);
+          K.label("x",40,92); K.grid(40,100,20,1,16,(r,c)=>K.gray(x[c]),{hl:{r:0,c:j}});
+          K.label("W · 16 × 16",40,164); K.grid(40,174,20,16,16,(r,c)=>K.signed(Wm[r][c]),{hl:{r:0,c:j,h:16}});
+          K.arrow(40+j*20+10,124,40+j*20+10,170,C.tealhi); K.text(`第 ${j} 列`,40+j*20+10,174+320+22,{size:13,color:C.tealhi,align:"center"});
+          K.arrow(384,334,500,334); K.text("= Wx",410,320,{size:18,mono:true});
+          K.label("token t · 16 维",540,164); K.grid(540,174,20,16,1,r=>K.signed(tok[r]));
+          K.g.strokeStyle=C.line2; K.g.beginPath(); K.g.moveTo(760,170); K.g.lineTo(760,498); K.g.stroke();
+          tok.forEach((v,k)=>{ const w=Math.max(-1,Math.min(1,v/1.4))*150; K.g.fillStyle=v>=0?C.tealhi:"#C9CDD2"; K.g.fillRect(v>=0?760:760+w,175+k*20,Math.abs(w),16); });
+          K.text("同一列 = 同一个 token",600,132,{size:15,color:C.tealhi}); } },
+      { title:"位置编码只认 patch", text:"加上位置编码：t′ = Wx + b + PE(patch)。PE 只取决于 patch 编号——同一个 patch 里移动像素，PE 不变；跨 patch 才跳变。所以「在 patch 内哪里」完全由 Wx 负责。2D RoPE 也一样，坐标是 patch 的行列号。",
+        animate:true, onClick:click,
+        draw(K,_,t){ tick(t); image(K,imgOf(st.dot),"图像"); const pi=pidx(st.dot.r,st.dot.c), tok=mv(Wm,patchOf(pi,imgOf(st.dot)));
+          const col=(arr,xx,lab,color)=>{ K.text(lab,xx,126,{size:14,color,align:"center"}); K.grid(xx-11,138,22,16,1,r=>K.signed(arr[r])); };
+          col(tok,420,"Wx",C.tealhi); K.text("+",470,322,{size:24,align:"center"}); col(PE[pi],520,`PE(${pi})`,C.text2);
+          K.text("=",570,322,{size:24,align:"center"}); col(tok.map((v,k)=>v+PE[pi][k]),620,"t′",C.text);
+          K.label("PE 表 · 每个 patch 一条",700,126); PE.forEach((pe,k)=>{ K.grid(700+k*58,138,22,16,1,r=>K.signed(pe[r]),{hl:k===pi?{r:0,c:0,h:16}:null,hlColor:C.text}); K.text(`#${k}`,711+k*58,508,{size:12,mono:true,color:k===pi?C.text:C.text3,align:"center"}); }); } },
+      { title:"可逆：从 token 把 patch 还原", text:"这里 D = 16 = p²，随机的 W 满秩，所以 x = W⁻¹(t − b) 能原样解出 patch——任意灰度图案都行。真实编码器里 D ≥ 3p²（如 588 → 768），投影同样可以是单射：切 patch 这一步本身不丢信息。",
+        actions:[{label:"随机涂一个 patch",run:s=>{ s.painted=Array.from({length:N},()=>Math.round(R()*100)/100); }}],
+        draw(K){ const x=st.painted||patchOf(pidx(st.dot.r,st.dot.c),imgOf(st.dot)), tok=mv(Wm,x), rec=mv(Wi,tok), err=Math.max(...x.map((v,k)=>Math.abs(v-rec[k])));
+          K.label("原始 patch x",60,146); K.grid(60,158,52,4,4,(r,c)=>K.gray(x[r*4+c]));
+          K.arrow(288,262,350,262); K.text("W",312,248,{size:18,mono:true});
+          K.label("token t",380,146); K.grid(380,158,20,16,1,r=>K.signed(tok[r]));
+          K.arrow(424,262,486,262); K.text("W⁻¹",438,248,{size:18,mono:true});
+          K.label("还原 x̂",520,146); K.grid(520,158,52,4,4,(r,c)=>K.gray(rec[r*4+c]));
+          K.text(`最大误差 ${err.toExponential(1)}`,760,250,{size:18,mono:true,color:C.tealhi}); K.text("只剩浮点舍入",760,280,{size:14,color:C.text3});
+          K.text("D ≥ 3p² 且 W 满秩 ⇒ 投影是单射",60,486,{size:18,color:C.tealhi}); } },
+      { title:"合并 2×2：拼接保留子位置，平均会丢", text:"送进 LLM 前常把相邻 2×2 个 token 合成一个。拼接到通道维（pixel-unshuffle）时，哪个子 patch 亮着仍看得出；取平均时，「亮点在 patch 0 的 (1,2)」和「在 patch 1 的 (1,2)」得到完全相同的向量。这一幕不加位置编码。",
+        actions:[{label:"切换情况",run:s=>{ s.caseB=!s.caseB; }}],
+        draw(K){ const pc=st.caseB?{r:1,c:6}:{r:1,c:2}; const src=imgOf(pc); const save=st.dot; st.dot=pc;
+          image(K,src,st.caseB?"情况 B · 亮点在 patch 1 的 (1, 2)":"情况 A · 亮点在 patch 0 的 (1, 2)",false); st.dot=save;
+          const toks=s=>[0,1,2,3].map(k=>mv(Wm,patchOf(k,s))), A=toks(src), B=toks(imgOf(st.caseB?{r:1,c:2}:{r:1,c:6}));
+          const cat=t=>[].concat(...t), mean=t=>t[0].map((_,k)=>t.reduce((s,v)=>s+v[k],0)/4);
+          const bars=(vals,x,y,w,h,lab)=>{ K.label(lab,x,y-8); const mid=y+h/2, bw=w/vals.length; K.g.strokeStyle=C.line2; K.g.beginPath(); K.g.moveTo(x,mid); K.g.lineTo(x+w,mid); K.g.stroke();
+            vals.forEach((v,k)=>{ const hh=Math.max(-1,Math.min(1,v/1.4))*h/2; K.g.fillStyle=v>=0?C.tealhi:"#C9CDD2"; K.g.fillRect(x+k*bw+1,hh>=0?mid-hh:mid,Math.max(1,bw-2),Math.abs(hh)); }); };
+          bars(cat(A),380,150,540,90,"拼接 · 64 维 · 每段一个子 patch"); for(let k=1;k<4;k++){ K.g.strokeStyle=C.grey; K.g.setLineDash([3,4]); K.g.beginPath(); K.g.moveTo(380+k*135,146); K.g.lineTo(380+k*135,244); K.g.stroke(); K.g.setLineDash([]); }
+          bars(mean(A).flatMap(v=>[v,v,v,v]),380,330,540,90,"平均 · 16 维");
+          const dC=Math.max(...cat(A).map((v,k)=>Math.abs(v-cat(B)[k]))), dM=Math.max(...mean(A).map((v,k)=>Math.abs(v-mean(B)[k])));
+          K.text(`A 与 B 的差：拼接 ${dC.toFixed(2)}　平均 ${dM.toFixed(2)}`,380,470,{size:17,mono:true});
+          if(dM<1e-9) K.text("平均后 A 和 B 无法区分",380,504,{size:16,color:C.red}); } },
+      { title:"真正丢信息：送进模型前先缩小", text:"把 2×2 个像素平均成 1 个，不同的原图可能变成同一张小图，之后无论 W 多好都还原不了。OSWorld 的降采样实验里分辨率越低越差；屏幕越大、按钮越小，这一步越致命。",
+        draw(K){ const a=Array.from({length:8},()=>Array(8).fill(0)), b=Array.from({length:8},()=>Array(8).fill(0)); a[2][2]=a[3][3]=1; b[2][3]=b[3][2]=1;
+          const down=s=>Array.from({length:4},(_,r)=>Array.from({length:4},(_,c)=>(s[2*r][2*c]+s[2*r][2*c+1]+s[2*r+1][2*c]+s[2*r+1][2*c+1])/4));
+          [[a,"原图 A",60],[b,"原图 B",308]].forEach(([s,l,x0])=>{ K.label(l,x0,138); K.grid(x0,150,26,8,8,(r,c)=>K.gray(s[r][c])); });
+          K.arrow(560,254,620,254); K.label("每 2×2 平均",548,236);
+          K.text("缩小后 · A 和 B 相同",650,138,{size:14,color:C.red}); K.grid(650,150,52,4,4,(r,c)=>K.gray(down(a)[r][c]*2));
+          K.text("两张不同的原图 → 同一张小图：不可逆",60,470,{size:18,color:C.red}); } }
+    ], st);
+  }
+
+  // =====================================================================
+  // 2. bottleneck — projecting into fewer dimensions than the raw values
+  // =====================================================================
+  function bottleneckWidget(root){
+    const R=rng(11), G=gaussFn(R), N=16;
+    const base=Array.from({length:24},()=>Array.from({length:N},()=>G()*0.5));
+    const st={d:12, x:Array.from({length:N},()=>Math.round(R()*100)/100)};
+    const Wd=d=>base.slice(0,d);
+    Stage(root,[
+      { title:"维度不够：还原不回来", text:"把 16 个像素投到 D 维再求最好的还原 x̂ = W⁺t。D ≥ 16 时误差为 0；D < 16 时一定有误差——线性映射的秩不超过 D，必然有一部分图案被压掉。用按钮改 D。",
+        actions:[{label:"D − 2",run:s=>{ s.d=Math.max(2,s.d-2); }},{label:"D + 2",run:s=>{ s.d=Math.min(24,s.d+2); }},{label:"换一个 patch",run:s=>{ s.x=Array.from({length:N},()=>Math.round(R()*100)/100); }}],
+        draw(K){ const Wm=Wd(st.d), tok=mv(Wm,st.x), rec=mv(pinv(Wm),tok), err=Math.sqrt(st.x.reduce((s,v,k)=>s+(v-rec[k])**2,0)/N);
+          K.label("原始 patch · 16 个数",60,146); K.grid(60,158,52,4,4,(r,c)=>K.gray(st.x[r*4+c]));
+          K.arrow(288,262,348,262); K.text(`W · ${st.d}×16`,292,246,{size:14,mono:true});
+          K.label(`token · ${st.d} 维`,376,146); K.grid(376,158,14,Math.min(st.d,24),1,r=>K.signed(tok[r]));
+          K.arrow(408,262,466,262); K.text("W⁺",424,246,{size:16,mono:true});
+          K.label("还原 x̂",500,146); K.grid(500,158,52,4,4,(r,c)=>K.gray(rec[r*4+c]));
+          const ok=err<1e-6; K.text(`D = ${st.d}`,760,210,{size:28,mono:true,color:ok?C.tealhi:C.red});
+          K.text(`均方根误差 ${err.toFixed(3)}`,760,248,{size:16,mono:true,color:ok?C.tealhi:C.red});
+          K.text(ok?"D ≥ 16：可以无损":"D < 16：必然有损",760,280,{size:15,color:ok?C.tealhi:C.red});
+          // error curve over D
+          const xs=[]; for(let d=2;d<=24;d+=2){ const Wm2=Wd(d), r2=mv(pinv(Wm2),mv(Wm2,st.x)); xs.push([d,Math.sqrt(st.x.reduce((s,v,k)=>s+(v-r2[k])**2,0)/N)]); }
+          const ox=60,oy=500,w=840,h=110, mx=Math.max(...xs.map(p=>p[1]),1e-3);
+          K.g.strokeStyle=C.line2; K.g.beginPath(); K.g.moveTo(ox,oy); K.g.lineTo(ox+w,oy); K.g.stroke(); K.label("误差随 D 的变化",ox,oy-h-10);
+          const X=d=>ox+(d-2)/22*w, Y=e=>oy-e/mx*h;
+          K.g.strokeStyle=C.teal; K.g.lineWidth=2; K.g.beginPath(); xs.forEach(([d,e],k)=>k?K.g.lineTo(X(d),Y(e)):K.g.moveTo(X(d),Y(e))); K.g.stroke();
+          xs.forEach(([d,e])=>{ K.g.fillStyle=d===st.d?C.text:(e<1e-6?C.tealhi:C.red); K.g.beginPath(); K.g.arc(X(d),Y(e),d===st.d?5:3,0,7); K.g.fill(); K.text(String(d),X(d),oy+16,{size:11,mono:true,color:C.text3,align:"center"}); });
+          K.g.strokeStyle=C.grey; K.g.setLineDash([3,4]); K.g.beginPath(); K.g.moveTo(X(16),oy-h); K.g.lineTo(X(16),oy); K.g.stroke(); K.g.setLineDash([]); K.text("D = 16",X(16)+6,oy-h+12,{size:12,mono:true,color:C.text3}); } },
+      { title:"不同的 patch 变成同一个 token", text:"D < 16 时，W 有「零空间」：给 patch 加上零空间里的任意图案 n，Wn = 0，token 一模一样。模型从 token 出发，原则上分不清这两个 patch。",
+        actions:[{label:"D − 2",run:s=>{ s.d=Math.max(2,s.d-2); }},{label:"D + 2",run:s=>{ s.d=Math.min(24,s.d+2); }}],
+        draw(K){ const Wm=Wd(st.d), P=pinv(Wm); const rnd=Array.from({length:N},(_,k)=>Math.sin(k*1.7)*0.6);
+          const proj=mv(P,mv(Wm,rnd)); const n=rnd.map((v,k)=>v-proj[k]); const nn=Math.max(...n.map(Math.abs));
+          const x1=st.x, x2=x1.map((v,k)=>v+(nn>1e-6?n[k]/nn*0.45:0)); const t1=mv(Wm,x1), t2=mv(Wm,x2);
+          const dx=Math.max(...x1.map((v,k)=>Math.abs(v-x2[k]))), dt=Math.max(...t1.map((v,k)=>Math.abs(v-t2[k])));
+          [[x1,"patch 1",60],[x2,"patch 2 = patch 1 + n",300]].forEach(([x,l,x0])=>{ K.label(l,x0,146); K.grid(x0,158,44,4,4,(r,c)=>K.gray(x[r*4+c])); });
+          K.label(`token 1 · ${st.d} 维`,560,146); K.grid(560,158,14,st.d,1,r=>K.signed(t1[r]));
+          K.label("token 2",650,146); K.grid(650,158,14,st.d,1,r=>K.signed(t2[r]));
+          K.text(`patch 差 ${dx.toFixed(2)}`,60,420,{size:18,mono:true}); K.text(`token 差 ${dt.toFixed(3)}`,300,420,{size:18,mono:true,color:dt<1e-6&&dx>1e-3?C.red:C.tealhi});
+          K.text(st.d<16?"两个不同的 patch → 同一个 token：信息丢了":"D ≥ 16：零空间只有 0，不存在这样的 n",60,470,{size:17,color:st.d<16?C.red:C.tealhi}); } },
+      { title:"RAE 的下界：宽度小于 token 维度", text:"RAE（arXiv 2510.11690）§4.1：用 DINOv2-B 编码（每个 token 768 维），让扩散模型拟合单张图。DiT 宽度 d < 768 时质量差、损失降不下去；d ≥ 768 几乎完美复现；只加深度没用。定理 1 的下界：平均损失 ≥ (n − d)/n。",
+        animate:true,
+        draw(K,_,t){ const n=768, ox=90, oy=440, w=780, h=280, dmax=1024; const X=d=>ox+d/dmax*w, Y=v=>oy-v*h;
+          K.g.strokeStyle=C.line2; K.g.lineWidth=1; K.g.beginPath(); K.g.moveTo(ox,oy-h); K.g.lineTo(ox,oy); K.g.lineTo(ox+w,oy); K.g.stroke();
+          [0,0.5,1].forEach(v=>K.text(v.toFixed(1),ox-10,Y(v)+4,{size:12,mono:true,color:C.text3,align:"right"}));
+          [0,384,768,1024].forEach(d=>K.text(String(d),X(d),oy+18,{size:12,mono:true,color:C.text3,align:"center"}));
+          K.label("模型宽度 d",ox+w-90,oy+40); K.label("损失下界 (n − d)/n",ox,oy-h-14);
+          K.g.strokeStyle=C.red; K.g.lineWidth=2.5; K.g.beginPath(); K.g.moveTo(X(0),Y(1)); K.g.lineTo(X(n),Y(0)); K.g.stroke();
+          K.g.strokeStyle=C.tealhi; K.g.beginPath(); K.g.moveTo(X(n),Y(0)); K.g.lineTo(X(dmax),Y(0)); K.g.stroke();
+          const d=((t*120)%dmax), v=Math.max(0,(n-d)/n); K.g.fillStyle=v>0?C.red:C.tealhi; K.g.beginPath(); K.g.arc(X(d),Y(v),6,0,7); K.g.fill();
+          K.text(`d = ${Math.round(d)}　下界 ${v.toFixed(2)}`,X(Math.min(d,800))+10,Y(v)-12,{size:14,mono:true,color:v>0?C.red:C.tealhi});
+          [[384,"DiT-S 宽 384：满是伪影"],[768,"d = n = 768：几乎完美"]].forEach(([dd,l])=>{ K.g.strokeStyle=C.grey; K.g.setLineDash([3,4]); K.g.beginPath(); K.g.moveTo(X(dd),oy-h); K.g.lineTo(X(dd),oy); K.g.stroke(); K.g.setLineDash([]); K.text(l,X(dd)+6,oy-h+16+(dd===768?22:0),{size:13,color:C.text2}); });
+          K.text("场景是扩散生成；VLM 的判别式投影不加噪声，结论要打折扣",ox,510,{size:13,color:C.text3}); } },
+      { title:"前沿 VLM 的维度账", text:"每个送进 LLM 的视觉 token 覆盖的原始像素数值（灰）对比 LLM 维度（青 / 红）。红色表示维度少于原始数值，必然有损；维度够只是无损的必要条件。结构数字据论文表格与 Purshow Notes，计算为本笔记所做。",
+        draw(K){ const rows=[["Qwen2.5-VL-3B",2352,2048],["Qwen2.5-VL-7B",2352,3584],["Qwen2.5-VL-72B",2352,8192],["Qwen3.8-Flash-Next",3072,2560],["DeepSeek-V4.1-Flash",5292,5120],["Kimi K3",2352,7168],["Inkling（encoder-free）",4800,6144]];
+          const ox=250, w=600, mx=8192, top=96, rh=56;
+          rows.forEach(([n,raw,d],k)=>{ const y=top+k*rh; K.text(n,ox-14,y+20,{size:14,align:"right"});
+            K.hbar(ox,y+4,w,12,raw/mx,C.grey); K.hbar(ox,y+20,w,12,d/mx,d<raw?C.red:C.tealhi);
+            K.text(`${raw} → ${d}　×${(d/raw).toFixed(2)}`,ox+Math.max(raw,d)/mx*w+10,y+28,{size:12,mono:true,color:d<raw?C.red:C.text2}); });
+          K.label("灰 = 原始像素数值　青 / 红 = 送进 LLM 的维度",ox,top-20); } }
+    ], st);
+  }
+
+  // =====================================================================
+  // 3. vae — compression by design vs ViT expansion
+  // =====================================================================
+  function vaeWidget(root){
+    // synthetic 96×64 "screen": window frame, 1-px rule, small icon, text strokes
+    const Wd=96, Hd=64; const img=Array.from({length:Hd},()=>Array(Wd).fill(0.08));
+    for(let x=0;x<Wd;x++){ img[6][x]=0.55; img[Hd-1][x]=0.3; } for(let y=6;y<Hd;y++){ img[y][0]=0.3; img[y][Wd-1]=0.3; }
+    for(let x=6;x<90;x++) img[20][x]=0.9;                                   // 1-px rule
+    [[30,10],[30,14],[32,12],[34,10],[34,14]].forEach(([y,x])=>{ img[y][x]=1; });  // tiny 5-px icon (an X)
+    for(let r=0;r<3;r++) for(let x=24;x<24+50-r*9;x++) if((x*7+r)%5<3) img[30+r*6][x]=0.85;  // text strokes
+    for(let y=44;y<56;y++) for(let x=60;x<84;x++) img[y][x]=(y===44||y===55||x===60||x===83)?0.95:0.25; // button
+    for(let x=66;x<78;x++) if(x%2) img[50][x]=0.9;
+    // 8×8 DCT basis
+    const B=8, basis=[]; for(let u=0;u<B;u++) for(let v=0;v<B;v++){ const a=u?Math.sqrt(2/B):Math.sqrt(1/B), b=v?Math.sqrt(2/B):Math.sqrt(1/B);
+      basis.push({u,v,f:(x,y)=>a*b*Math.cos((2*x+1)*u*Math.PI/16)*Math.cos((2*y+1)*v*Math.PI/16)}); }
+    basis.sort((p,q)=>(p.u+p.v)-(q.u+q.v)||p.u-q.u);
+    const st={k:3};
+    function recon(k){ const out=Array.from({length:Hd},()=>Array(Wd).fill(0));
+      for(let by=0;by<Hd;by+=B) for(let bx=0;bx<Wd;bx+=B) for(let i=0;i<k;i++){ const f=basis[i].f; let c=0;
+        for(let y=0;y<B;y++) for(let x=0;x<B;x++) c+=img[by+y][bx+x]*f(x,y);
+        for(let y=0;y<B;y++) for(let x=0;x<B;x++) out[by+y][bx+x]+=c*f(x,y); }
+      return out; }
+    function pic(K,m,x0,y0,s,fn){ for(let y=0;y<Hd;y++) for(let x=0;x<Wd;x++){ K.g.fillStyle=fn?fn(m[y][x],y,x):K.gray(m[y][x]); K.g.fillRect(x0+x*s,y0+y*s,s,s); }
+      K.g.strokeStyle=C.line2; K.g.strokeRect(x0-0.5,y0-0.5,Wd*s+1,Hd*s+1); }
+    Stage(root,[
+      { title:"ViT 补丁嵌入变宽，VAE 变窄", text:"同样是「把一块像素变成一个向量」，两者方向相反。ViT 的补丁嵌入把 588 个数投到 1,280 维（Qwen2.5-VL），留足了无损的余地；Wan2.1-VAE 把 4×8×8×3 = 768 个数压到 16 个通道，元素压缩比 48:1（据 Purshow 的 Video VAE 笔记）。",
+        animate:true,
+        draw(K,_,t){ const p=(Math.sin(t*1.2)+1)/2;
+          const col=(x,lab,from,to,color,note)=>{ K.label(lab,x,100); const s=4, cols=24;
+            const show=n=>{ for(let k=0;k<n;k++){ K.g.fillStyle=color; K.g.fillRect(x+(k%cols)*s*1.6,0+((k/cols)|0)*s*1.6,s,s); } };
+            K.g.save(); K.g.translate(0,124); show(Math.round(from+(to-from)*p)); K.g.restore();
+            K.text(`${from} → ${to}`,x,470,{size:24,mono:true,color}); K.text(note,x,500,{size:14,color:C.text2}); };
+          col(70,"ViT 补丁嵌入 · Qwen2.5-VL",588,1280,C.tealhi,"变宽：可以无损");
+          col(520,"VAE · Wan2.1-VAE",768,16,C.red,"变窄 48:1：设计上就有损");
+          K.text("每个小方块 = 一个数",70,90-20,{size:12,color:C.text3}); } },
+      { title:"VAE 压掉的是高频细节", text:"示意：每个 8×8 块只保留前 k 个低频 DCT 系数（压缩比 64:k），再还原。LDM 论文把 VAE 这一阶段称为「感知压缩」，会去掉高频细节——对屏幕来说，1 像素的线、5 像素的小图标、细小文字正是高频。右图红色是丢掉的部分。用按钮改 k。",
+        actions:[{label:s=>`k = ${s.k}，换一个`,run:s=>{ s.k = s.k>=10?1:(s.k===1?3:s.k===3?6:10); }}],
+        draw(K){ const rc=recon(st.k), s=3;
+          K.label("原图 · 96×64 的示意屏幕",40,96); pic(K,img,40,108,s);
+          K.label(`保留 ${st.k} 个系数 · 压缩 ${(64/st.k).toFixed(1)}:1`,340,96); pic(K,rc,340,108,s);
+          K.label("丢掉的部分",640,96); pic(K,img,640,108,s,(v,y,x)=>{ const d=Math.abs(v-rc[y][x]); return K.mix("#050505",C.red,Math.min(1,d*2.2)); });
+          K.text("1 像素的线、小图标、细文字最先消失；大块颜色和粗边框保留得最好",40,350,{size:15,color:C.text2});
+          K.text("生成需要 VAE 的紧凑潜空间；VLM 做理解用的是补丁嵌入，不经过这一步",40,384,{size:15,color:C.text3}); } }
+    ], st);
+  }
+
+  // =====================================================================
+  // 4. query — fixed number of queries vs one-to-one projection
+  // =====================================================================
+  function queryWidget(root){
+    const sizes=[[224,224],[448,448],[1024,1024],[1920,1080],[3840,2160]];
+    const st={s:1};
+    // synthetic saliency over a 16×16 patch grid: a big window in the middle, a small target icon in the corner
+    const Gd=16, sal=Array.from({length:Gd},(_,r)=>Array.from({length:Gd},(_,c)=>{ const dr=(r-7.5)/5, dc=(c-7.5)/6; return Math.exp(-(dr*dr+dc*dc)); }));
+    const target={r:1,c:14};
+    const cells=[]; for(let r=0;r<Gd;r++) for(let c=0;c<Gd;c++) cells.push({r,c,s:sal[r][c]+((r*13+c*7)%11)/60});
+    const ranked=[...cells].sort((a,b)=>b.s-a.s);
+    const Q=8, attend=Array.from({length:Q},(_,q)=>ranked.slice(q*5,q*5+5));
+    const covered=new Set(attend.flat().map(p=>p.r*Gd+p.c));
+    function screen(K,x0,y0,cell,dimFn){
+      for(let r=0;r<Gd;r++) for(let c=0;c<Gd;c++){ const v=0.12+sal[r][c]*0.35; K.g.fillStyle=dimFn?dimFn(r,c,v):K.gray(v); K.g.fillRect(x0+c*cell,y0+r*cell,cell-1,cell-1); }
+      K.g.fillStyle=C.text; K.g.fillRect(x0+target.c*cell+cell*0.25,y0+target.r*cell+cell*0.25,cell*0.5,cell*0.5);
+      K.g.strokeStyle=C.line2; K.g.strokeRect(x0-0.5,y0-0.5,Gd*cell,Gd*cell); }
+    Stage(root,[
+      { title:"固定数量 query 的容量账", text:"Q 个 query、每个 d 维，总容量 Q·d 与分辨率无关；原图有 H·W·3 个数，比值 ∝ 1/(HW)。BLIP-2 是 32 × 768 = 24,576，作者明说是有意设计的信息瓶颈。另一行用 256 个 query × 4,096 维作示例。用按钮换分辨率。",
+        actions:[{label:s=>`分辨率 ${sizes[s.s][0]}×${sizes[s.s][1]}，换一个`,run:s=>{ s.s=(s.s+1)%sizes.length; }}],
+        draw(K){ const [w,h]=sizes[st.s], raw=w*h*3; const rows=[["BLIP-2 · 32 × 768",32*768],["示例 · 256 × 4,096",256*4096]];
+          K.label(`原图 ${w}×${h}×3`,80,120); K.text(raw.toLocaleString(),80,156,{size:30,mono:true});
+          const L=v=>Math.log10(v), lo=4, hi=7.6, X=v=>80+(L(v)-lo)/(hi-lo)*780;
+          K.g.strokeStyle=C.line2; K.g.beginPath(); K.g.moveTo(80,220); K.g.lineTo(860,220); K.g.stroke();
+          [1e4,1e5,1e6,1e7].forEach(v=>{ K.text(v.toExponential(0).replace("e+","e"),X(v),240,{size:11,mono:true,color:C.text3,align:"center"}); });
+          K.g.fillStyle=C.text; K.g.beginPath(); K.g.arc(X(raw),220,6,0,7); K.g.fill(); K.text("原图",X(raw),206,{size:12,align:"center",color:C.text2});
+          rows.forEach(([n,cap],k)=>{ const y=300+k*80, ratio=cap/raw; K.text(n,80,y,{size:15});
+            K.hbar(80,y+12,780,14,(L(cap)-lo)/(hi-lo),ratio<1?C.red:C.tealhi);
+            K.text(`容量 ${cap.toLocaleString()}　= 原图的 ${(ratio*100).toFixed(ratio<0.01?2:1)}%`,80,y+48,{size:14,mono:true,color:ratio<1?C.red:C.tealhi}); });
+          K.text("横轴为对数刻度；分辨率翻倍，容量比降到 1/4",80,510,{size:13,color:C.text3}); } },
+      { title:"抽象器：注意力集中在少数区域", text:"Honeybee 的观察：resampler、Q-Former 这类抽象器没有局部性设计，query 的注意力集中在少数显著区域，细节丢掉。示意图里 8 个 query 都盯着中间的大窗口，角落的小图标没有任何 query 看到（红）。",
+        animate:true,
+        draw(K,_,t){ const x0=60,y0=96,cell=24; screen(K,x0,y0,cell,(r,c,v)=>covered.has(r*Gd+c)?K.gray(v+0.2):K.gray(v*0.45));
+          const hit=covered.has(target.r*Gd+target.c); K.g.strokeStyle=hit?C.tealhi:C.red; K.g.lineWidth=2.5; K.g.strokeRect(x0+target.c*cell-2,y0+target.r*cell-2,cell+3,cell+3);
+          K.text(hit?"":"没有 query 看到这个图标",x0+target.c*cell-180,y0+target.r*cell-8,{size:13,color:C.red});
+          const qx=560; K.label("8 个 query",qx,90);
+          attend.forEach((ps,q)=>{ const qy=120+q*46; K.g.fillStyle=C.teal; K.g.fillRect(qx,qy,30,30);
+            const a=0.25+0.25*(1+Math.sin(t*2+q))/2; K.g.strokeStyle=`rgba(72,176,180,${a})`; K.g.lineWidth=1;
+            ps.forEach(p=>{ K.g.beginPath(); K.g.moveTo(qx,qy+15); K.g.lineTo(x0+p.c*cell+cell/2,y0+p.r*cell+cell/2); K.g.stroke(); }); });
+          K.text("容量再大，也要看注意力落在哪",640,500,{size:14,color:C.text2}); } },
+      { title:"一一对应 / 局部池化：位置还在", text:"线性投影是一对一变换，每个 patch 都有自己的 token；DeCo 用 2×2 平均池化压缩，数值上同样有损，但「哪个 token 对应哪块区域」保留了下来，小图标仍落在确定的 token 里（青）。DeCo 报告视觉定位提升 7.1%。",
+        draw(K){ const x0=60,y0=96,cell=24; screen(K,x0,y0,cell);
+          K.label("16×16 个 patch",x0,86);
+          K.arrow(470,288,520,288); K.label("2×2 平均",462,272);
+          const x1=560, c2=48; for(let r=0;r<8;r++) for(let c=0;c<8;c++){ let v=0; for(let a=0;a<2;a++) for(let b=0;b<2;b++) v+=0.12+sal[2*r+a][2*c+b]*0.35; v/=4;
+            if(Math.floor(target.r/2)===r&&Math.floor(target.c/2)===c) v+=0.18; K.g.fillStyle=K.gray(v); K.g.fillRect(x1+c*c2,y0+r*c2,c2-2,c2-2); }
+          K.g.strokeStyle=C.tealhi; K.g.lineWidth=2.5; K.g.strokeRect(x1+Math.floor(target.c/2)*c2-2,y0+Math.floor(target.r/2)*c2-2,c2+2,c2+2);
+          K.label("8×8 个 token · 网格不变",x1,86);
+          K.text("比信息总量更重要的是空间局部性",60,500,{size:15,color:C.tealhi}); } }
+    ], st);
+  }
+
+  const REG={patch:patchWidget, bottleneck:bottleneckWidget, vae:vaeWidget, query:queryWidget};
+  function mountAll(){ document.querySelectorAll(".anim[data-anim]").forEach(el=>{ const f=REG[el.dataset.anim]; if(f&&!el.dataset.mounted){ el.dataset.mounted="1"; try{ f(el); }catch(e){ el.insertAdjacentHTML("beforeend",`<p class="anim-err">动画加载失败：${e.message}</p>`); } } }); }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mountAll); else mountAll();
+})();
+</script>
+
+</body></html>
