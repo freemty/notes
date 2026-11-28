@@ -779,6 +779,103 @@ $$
 3. UI-TARS-2 的三类 reward 分别用在什么任务上？「通用 GUI 任务」为什么只能用模型自己当裁判？
 :::
 
+### 5. OpenCUA：完全开放的 SFT 训练栈（2025.08）
+
+[OpenCUA](https://arxiv.org/abs/2508.09123)（Wang et al. 2025，HKU XLang + Moonshot AI，一作 Xinyuan Wang）[47]发布于 2025-08-12，比 ComputerRL 早一周，比 CUA-Gym、Qwen-CUA 早九个月到一年。**它只做监督学习，没有 RL**，要回答的问题是：闭源 CUA 的训练细节不公开，开放的数据和 SFT 配方能走多远？它开放了四样东西：标注工具、AgentNet 数据集、把演示变成训练数据的管线、训好的模型。
+
+#### 数据：人类在自己电脑上演示
+
+- **AgentNet Tool**：装在标注员自己电脑上的录制工具，记录屏幕录像、鼠标键盘的原子操作（用 pynput 捕获）、a11y tree 和 HTML；隐私保护分两层，先用 GPT 分析截图里的敏感信息，再人工核对。
+- **采集要求**：给标注员约 200 个应用和网站的清单，鼓励演示用到专业功能或跨应用的复杂流程；任务要求超过 15 步，少于 5 步的直接拒收；每个任务人工评为拒收 / 合格 / 好 / 优秀。Ubuntu 部分和 Windows/macOS 部分分开，并确保和 OSWorld 的任务不重叠，防止数据泄漏。
+- **规模**：22,625 个任务——Windows 12K、macOS 5K、Ubuntu 5K（Ubuntu 部分由 Moonshot AI 标注并开放其中 5K）；分辨率从 720p 到 4K；**平均每条 18.6 步**；覆盖 140 多个应用、190 多个网站。和此前的 GUI 数据集比，它是第一个真实、复杂、多样、多模态的桌面级轨迹数据集（Mind2Web 平均 7.3 步，AgentTrek 12.1 步）。
+- **成本**：标注 22K 个任务用了 6 个月，标注员都是兼职，每小时约 10 个任务，标注费约 2 万美元；CoT 合成平均每个任务 0.6 美元；**整个数据集总成本约 3.2 万美元**。
+
+#### 从录像到训练样本
+
+原始录像里一个任务可能有几千个底层操作，太密，没法直接训练。
+
+1. **动作压缩**（规则）：鼠标移动只当作点击或拖拽的前置条件，只留起点终点；滚动合并成单方向并累计滚轮数；连续按键合并成一段文字输入，修饰键组合抽象成快捷键；双击、拖拽等多步手势合并。最后对齐到 `pyautogui` 的动作空间（点击、双击、三击、拖拽、滚动、输入、按键、快捷键、等待、结束任务等）。
+2. **状态—动作匹配**：给每个动作配一张「动作发生前」的关键帧。但直接取点击时刻的画面会**泄漏未来信息**——鼠标可能已经停在按钮上，预测变得太容易。所以对点击要回溯到鼠标开始移动之前，往回找最后一张画面明显不同的帧。任务结束时补一张终态帧和「结束任务」动作。
+
+#### 反思式长 CoT：OpenCUA 的核心
+
+直接在「状态—动作」对上微调效果不好，需要给每一步补上推理。沿用 Aguvis 的三层结构：
+
+| **层** | **内容** |
+|:--|:--|
+| L3 | 观察：截图里关键的视觉和文字元素 |
+| L2 | 思考：分析状态变化、回顾之前的步骤、**纠正错误**、规划下一步 |
+| L1 | 动作：简洁、可执行的动作代码 |
+
+合成管线有三个角色，底座模型是 Claude 3.7 Sonnet：
+
+- **Reflector（反思者）**：对比每一步动作前后的截图，检查动作代码和已生成的 CoT 是否正确、是否多余。**人类演示里错误或多余的步骤不是废料**：如果判为错误或多余，说明原因，这一步本身训练时跳过；如果正确，说明这个动作让前后状态发生了什么变化。这些反思写进后续步骤的推理里，教模型「发现错误、拉回正轨」。
+- **Generator（生成者）**：基于完整上下文（之前的反思、动作历史、任务目标、截图、动作代码）生成结构化 CoT。为了让坐标类动作的推理更准，给它看的截图上**用红点标出动作坐标，并附一张局部放大图**。
+- **Summarizer（总结者）**：把标注员写得含糊的任务目标改写得更准确，并给每条轨迹的一致性、效率、难度打分。
+
+#### 上下文与推理格式
+
+- **文本历史**：对话式记录，之前的步骤只用 L1（动作），省 token、能放下更长的历史；内心独白里带记忆，弥补早期步骤 CoT 的缺失。
+- **视觉历史**：默认保留 **3 张截图**——1 张明显不如多张，3 张到 5 张收益很小但成本增加。
+- **推理时用 L2**：训练用 L1 / L2 / L3 混合，推理时 L2 最好。这和 Aguvis、UI-TARS「L1 更好」的结论相反，作者认为是因为自己的 L2 质量更高（有规划和反思）。
+
+#### 训练配方：三种策略
+
+| **策略** | **适用** | **做法** | **代表模型** |
+|:--|:--|:--|:--|
+| 只做第二阶段 | 资源有限、只要一个专用 CUA | 70% CUA 数据（规划 : grounding = 4 : 1）+ 30% 通用 SFT 数据 | Qwen2-VL 训 30B token；Kimi-VL-A3B 训 20B token |
+| 两阶段（沿用 Aguvis） | 资源更多、数据更全 | 第一阶段补 grounding 和理解（grounding 轨迹、教程式演示、状态转移描述、通用图文和文本数据），40B token；第二阶段转向规划：45% 规划、20% grounding、其余通用 | OpenCUA-32B（Qwen2.5-VL-32B）；72B 用同样策略、更多数据 |
+| 联合训练 | 要一个带 CUA 能力的通用 VLM | 20% 规划、20% grounding、60% 通用，200B token；多图轨迹数据训 3 个 epoch | OpenCUA-7B（Qwen2.5-VL-7B），OSWorld 在线平台 27.3% |
+
+grounding 数据来自 ShowUI、UGround，以及从采集到的 a11y tree 里解析出的 18.9 万个框；通用 SFT 数据来自 Kimi 团队（指令遵循、数学推理、长上下文、OCR、视觉问答）。为了和 Kimi 的训练框架对齐，统一用 Kimi-VL 的对话模板和分词器，Qwen 模型的 M-RoPE 没有实现，改用一维 RoPE。
+
+#### 结果（OSWorld-Verified）
+
+| **模型** | **15 步** | **50 步** | **100 步** |
+|:--|--:|--:|--:|
+| Qwen2.5-VL-72B（原版） | 4.4 | — | 5.0 |
+| UI-TARS-72B-DPO | 24.0 | 25.8 | 27.1 |
+| OpenAI CUA | 26.0 | 31.3 | 31.4 |
+| Claude 4 Sonnet | 31.2 | 43.9 | 41.5 |
+| OpenCUA-7B | 24.3 | 28.1 | 26.6 |
+| OpenCUA-32B | 29.7 | 34.1 | 34.8 |
+| **OpenCUA-72B** | **39.0** | **44.9** | **45.0** |
+
+论文表里也列了 Claude Sonnet 4.5 的 61.4%（100 步）：闭源仍然领先，但差距在缩小。
+
+#### 消融里值得记的八条
+
+1. **反思式长 CoT 有用**：Qwen2-VL-7B 上，去掉反思（退化成 Aguvis 的 CoT）从 15.3 掉到 11.5。作者推测提升来自自我纠错能力。
+2. **混合 CoT 格式训练更好**：只用 L2 数据训练，同样步数下掉到 13.1。
+3. **通用文本数据有正面作用**：主实验里通用文本占 35%，去掉后 agent 表现略降。
+4. **跨平台数据也能帮忙**：7K Ubuntu → 加 14K Windows/macOS → 10K Ubuntu + 17K Windows/macOS，OSWorld 从 9.8% 到 18.5%——**不同平台的数据也能提升泛化**，而不是互相干扰。不过各自在本平台的基准上更强（Ubuntu 数据利于 OSWorld，Windows/macOS 数据利于 WindowsAgentArena）。
+5. **数据和模型规模都在涨**：论文图 1 显示 OSWorld-Verified 成绩随数据量和模型规模同时上升。
+6. **Pass@n 远高于 Pass@1**：OpenCUA-Qwen2-7B 采样 16 次，15 步时从 16.9% 到 34.6%，50 步时从 18.4% 到 39.2%——**模型「会做」的远多于它一次能做对的**。这正是后来 RL 能利用的空间。
+7. **不稳健**：温度为 0 时，仅仅系统日期这类微小差异，就能让同一个任务走出完全不同的轨迹（Pass@16 38.6% vs Pass@1 20.1%）。
+8. **离线基准 AgentNetBench 和在线成绩相关**：离线的单步成功率和在线（15 步）任务成功率之间呈幂律关系，离线指标可以用来快速迭代。
+
+**失败分析**（附录 E）归纳了六类：任务知识不足、需要高精度的 grounding 出错、重复同一个动作、过早或过晚判断结束、长程任务失败、感知不到错误也恢复不了。
+
+#### OpenCUA 在主线里的位置
+
+- **它是开源 SFT 路线的终点之一**：把「人类演示 + 合成推理 + 数据配比」做到了开源最好（45.0%），而且全部开放。
+- **它留下了 RL 的接口**：Pass@16 比 Pass@1 高一倍以上，说明「会但不稳」——这正是 ComputerRL、CUA-Gym、Qwen-CUA 用 RL 去提高的部分（第六章）。
+- **它的数据方式被继承**：Qwen-CUA 收集个性化桌面工作流时，明确沿用了 OpenCUA 的人类轨迹采集方式。
+- **人员**：作者里有 XLang 的 Tianbao Xie、Junli Wang、Dunjie Lu，以及 Moonshot 的 Zhilin Yang、Flood Sung（附录 XLang 组谱系）。
+
+::: key
+**一句话**：OpenCUA 用约 3.2 万美元的成本采了 22,625 条平均 18.6 步的真实桌面演示，把录像压缩成「状态—动作」对，再用反思者 / 生成者 / 总结者三个角色合成带纠错的 L3 → L2 → L1 推理，纯 SFT 训到 OSWorld-Verified 45.0%。它的 Pass@16 比 Pass@1 高一倍以上——「会但不稳」，留给了后来的 RL。
+:::
+
+::: mine
+:::
+
+::: check
+1. 为什么给点击动作配关键帧时要回溯到鼠标开始移动之前？
+2. 人类演示里的错误步骤，OpenCUA 是怎么利用的？
+3. OpenCUA 的 Pass@16 和 Pass@1 差多少？这对后续的 RL 意味着什么？
+:::
+
 ## 六、RL：reward 与环境
 
 本章从最简单的情形讲起：**单步 grounding**——给一张截图和一句指令，模型输出一个动作；奖励直接拿标注好的元素框来算，不需要真的跑环境。之后再讲多步、长时序任务的 reward 和环境（DigiRL、WebRL、UI-TARS-2、ComputerRL、CUA-Gym、Qwen-CUA）。
@@ -789,7 +886,7 @@ $$
 
 #### UI-R1（2025-03-27）
 
-[UI-R1](https://arxiv.org/abs/2503.21620)（Lu et al. 2025）[47]，自称第一个把规则式 RL 用到 GUI 动作预测上的框架。
+[UI-R1](https://arxiv.org/abs/2503.21620)（Lu et al. 2025）[48]，自称第一个把规则式 RL 用到 GUI 动作预测上的框架。
 
 $$
 R = R_{\mathcal T} + R_{\mathcal C} + R_{\mathcal F},\qquad
@@ -803,7 +900,7 @@ $$
 
 #### GUI-R1（2025-04-14）
 
-[GUI-R1](https://arxiv.org/abs/2504.10458)（Luo et al. 2025）[48]把同样的思路扩到五个平台和高层任务：
+[GUI-R1](https://arxiv.org/abs/2504.10458)（Luo et al. 2025）[49]把同样的思路扩到五个平台和高层任务：
 
 $$
 R_{\text{acc}} = R_{\text{act}} + R_{\text{point}} + R_{\text{text}}
@@ -813,11 +910,11 @@ $$
 
 #### InfiGUI-R1（2025-04-19）
 
-[InfiGUI-R1](https://arxiv.org/abs/2504.14239)（Liu et al. 2025）[49]关心的是从「条件反射式」到「先想后做」：第一阶段从教师模型蒸馏带空间推理的轨迹；第二阶段 RL，**奖励模型生成的中间子目标是否准确**，并从容易出错的步骤构造「出错—恢复」训练场景。它已经开始碰多步任务的问题。
+[InfiGUI-R1](https://arxiv.org/abs/2504.14239)（Liu et al. 2025）[50]关心的是从「条件反射式」到「先想后做」：第一阶段从教师模型蒸馏带空间推理的轨迹；第二阶段 RL，**奖励模型生成的中间子目标是否准确**，并从容易出错的步骤构造「出错—恢复」训练场景。它已经开始碰多步任务的问题。
 
 #### GUI-G1（2025-05-21）：拆解 R1 配方在 grounding 上的三个坑
 
-[GUI-G1](https://arxiv.org/abs/2505.15810)（Zhou et al. 2025）[50]逐项检查「在线 RL + 先写思维链再定位」这套 R1-Zero 式流程：
+[GUI-G1](https://arxiv.org/abs/2505.15810)（Zhou et al. 2025）[51]逐项检查「在线 RL + 先写思维链再定位」这套 R1-Zero 式流程：
 
 | **环节** | **问题** | **改法** |
 |:--|:--|:--|
@@ -829,7 +926,7 @@ $$
 
 #### GUI-G²（2025-07-21）：把二值奖励换成高斯奖励
 
-[GUI-G²](https://arxiv.org/abs/2507.15846)（Tang et al. 2025）[51]的出发点：「点中 / 没点中」的二值奖励太稀疏，差一点点和差很远得分一样，没有方向信息。他们统计 AitW 里人类的真实点击，发现**点击位置围绕目标中心呈高斯分布**。于是把每个元素建模成二维高斯：
+[GUI-G²](https://arxiv.org/abs/2507.15846)（Tang et al. 2025）[52]的出发点：「点中 / 没点中」的二值奖励太稀疏，差一点点和差很远得分一样，没有方向信息。他们统计 AitW 里人类的真实点击，发现**点击位置围绕目标中心呈高斯分布**。于是把每个元素建模成二维高斯：
 
 $$
 \boldsymbol\mu=\Big(\tfrac{x_1+x_2}{2},\tfrac{y_1+y_2}{2}\Big),\qquad
@@ -869,6 +966,202 @@ $$
 :::
 
 
+### 2. 多步 RL 的两种早期答案：DigiRL 与 WebRL（2024.06 / 2024.11）
+
+多步任务里，「这条轨迹算不算完成」只能在环境里执行完才知道，奖励既稀疏又难判。两篇对「奖励从哪来」给了两种早期答案：**DigiRL 让现成的 VLM 当裁判**，**WebRL 训练一个专门的结果奖励模型（ORM）**；两篇也都处理了「在哪些任务上学」的课程问题。
+
+#### DigiRL（2024.06，UC Berkeley + UIUC）
+
+[DigiRL](https://arxiv.org/abs/2406.11896)（Bai et al. 2024，Sergey Levine、Aviral Kumar 组）[53]在**真实的 Android 模拟器**上训练手机 agent。
+
+- **环境**：每局从主屏幕开始；观测是截图；动作是按 0–1 归一化坐标点按和滑动、输入文字、按 HOME / BACK / ENTER。任务来自 AitW 的 General（信息查询，如「In-n-Out 的菜单上有什么」）和 Web Shopping（「去 newegg.com 搜 razer kraken 并选第一个结果」）两个子集。
+- **为什么要在线 RL**：真实设备有三类随机性——网站和 App 频繁更新（离线数据会过时）、弹窗广告和登录请求、网页加载不全或临时限流。作者做了一个实验：用 6 月 1–3 日的数据训好一个模型，6 月 7–11 日一组冻结不动、一组继续在线更新——**冻结的性能随时间下降，持续更新的保持住**。
+- **奖励：VLM 当裁判**。用 Gemini 1.5 Pro 做评估器，给它几条人工标注过成败的示例轨迹；输入当前截图和任务，判断任务是否完成，完成就给 1 并结束这一局。和人工标注相比平均错误率 2.8%。**不读模拟器内部状态，也不为每个任务手写检查规则**——和 OSWorld 的做法正好相反。
+- **算法**：以优势加权回归（AWR）为骨架，但不用指数权重，而是**硬过滤**：只拿优势超过阈值的动作做监督学习。
+
+$$
+\mathcal L(\pi)=-\mathbb E_{\text{filter}(\nu)}\big[\log\pi(a\mid s,c)\big]
+$$
+
+  优势用一个「双稳健」估计：把高方差的蒙特卡洛项（最终奖励按步数折扣）和高偏差的一步价值差混合，阈值取 $1/H$。
+
+$$
+A^{\text{step}}(s_h,a_h,c)=\lambda^{H-h}r_H+\big(1-\lambda^{H-h}r_H\big)\big(V(s_{h+1},c)+r_h-V(s_h,c)\big)
+$$
+
+- **课程**：任务难度差别很大，在已经会的任务上继续采样浪费样本。于是训练一个**指令级价值函数** $V^{\text{instruct}}(c)$，用 $A^{\text{instruct}}=r_H-V^{\text{instruct}}(c)$ 挑出信息量最大的任务。
+- **两阶段**：先离线 RL（约 1,500 条轨迹），再「离线到在线」（约 500 条离线 + 1,000 条在线）。
+- **基础设施**：每个模拟器是一个独立的服务进程，主训练进程通过 UIAutomator 服务发「reset / step」这类高层指令；模拟器出错时判断能否恢复，不能就重启。跨机器分布式运行，**128 个 CPU 上 64 个模拟器近似线性加速**（64 个 CPU 时每分钟 1.74 条轨迹，全挤在一台机器上只有 0.74 条）。
+- **模型**：AutoUI-Base，约 1.3B（200M 的语言模型 + 1.1B 的视觉编码器）。
+
+| **方法** | **AitW General** | **AitW Web Shopping** |
+|:--|--:|--:|
+| GPT-4V / Gemini 1.5 Pro + SoM | < 20 | < 20 |
+| AppAgent + GPT-4V | — | 8.3 |
+| CogAgent（18B，用 AitW 训练） | — | 38.5 |
+| 过滤行为克隆（此前最好的自主 RL） | — | 57.8 |
+| SFT（静态人类演示） | 17.7 | 17.7 |
+| **DigiRL（1.3B）** | **71.9** | **67.2** |
+
+#### WebRL（2024.11，清华 + 智谱）
+
+[WebRL](https://arxiv.org/abs/2411.02337)（Qi et al. 2024，Jie Tang、Yuxiao Dong 组）[54]在 WebArena 上用开源 LLM 训练 web agent。观测是**当前网页的 HTML + 历史动作**（文本，不看截图），成功得 1、否则 0；评测用 WebArena-Lite 的 165 道人工核验题。它点出三个难点：**训练任务太少**（已有数据只有约 1,000 条带标准轨迹的指令）、**反馈稀疏**、**在线学习时策略分布漂移**。
+
+- **奖励：训练一个 ORM**。让一个 LLM 回答「YES / NO」：输入是任务、历史动作和**最后一个页面的 HTML**（HTML 太长，只保留终态），比较生成 YES 和 NO 的概率，YES 大就给 1。训练数据：在 WebArena-Lite 训练任务上（做了改写、换地名商品名等扩充）跑 WebRL 和基线方法的轨迹，用环境自带的检查函数打标签。准确率约 80%，同样输入下 GPT-4-Turbo、GPT-4V 等基线在 70% 出头。
+- **自我演化的课程**：每个阶段把上一阶段**失败的任务当种子**，让 GPT-4o 按「横向扩展」生成新任务；再用 critic 给新任务打分，只留分数在 0.05–0.75 之间的——不太容易也不太难。
+- **算法：带 KL 约束的离线策略更新**。目标是在奖励之外加上「别离参考策略太远」和熵：
+
+$$
+\max_{\pi_\theta}\ \mathbb E\Big[\sum_t\big(r(s_t,a_t,I)+\beta\log\pi_{\text{ref}}(a_t\mid s_t,I)\big)+\beta\,\mathcal H(\pi_\theta)\Big]
+$$
+
+  推出的损失是让「对数概率比」去拟合优势：
+
+$$
+\mathcal L(\pi_\theta)=\mathbb E_\nu\Big[\Big(\beta\log\frac{\pi_\theta(a\mid s,I)}{\pi_{\text{ref}}(a\mid s,I)}-A^\star(s,a,I)\Big)^2\Big]
+$$
+
+  actor 和 critic 都从 SFT 模型初始化，critic 加一个随机初始化的价值头。
+- **经验回放**：只存成功的轨迹；每个阶段用上一阶段的 actor 算回放动作的困惑度，只保留困惑度在 $1/0.95$ 到 $1/0.5$ 之间的——过于熟悉的和仍然太难的都不要。作者发现**选中等难度的旧经验**、并**加大 KL 约束**时，复用旧经验效果更好。
+
+| **模型** | **WebArena-Lite 成功率** |
+|:--|--:|
+| GPT-4o | 13.9 |
+| GPT-4-Turbo | 17.6 |
+| AutoWebGLM（此前开源最好） | 18.2 |
+| Llama-3.1-8B：原版 → WebRL | 4.8 → **42.4** |
+| GLM-4-9B：原版 → WebRL | 6.1 → **43.0** |
+| Llama-3.1-70B + WebRL | **49.1** |
+
+一个细节：SFT 训出来的模型会过度重复高频动作，比如在 CMS 的表格任务里一直「向下滚动」；RL 方法没有这个问题。
+
+#### 对照
+
+| | **DigiRL** | **WebRL** |
+|:--|:--|:--|
+| 环境 | 真实 Android 模拟器（会变的真实网站和 App） | 自托管的 WebArena |
+| 观测 | 截图 | HTML + 历史动作 |
+| 奖励来源 | 现成 VLM（Gemini 1.5 Pro）+ 少量示例 | 训练的 ORM（YES / NO） |
+| 奖励准确度 | 与人工比错误率 2.8% | 约 80% |
+| 任务来源 | 固定的 AitW 指令 + 价值函数挑任务 | 从失败任务生成新任务 + critic 过滤 |
+| 算法 | AWR 硬过滤 + 双稳健优势 | KL 约束的离线策略更新 + 回放过滤 |
+| 模型 | 1.3B | 8B / 9B / 70B |
+
+**奖励来源的谱系**到这里可以排一下：手写检查脚本（WebArena、OSWorld，准但贵，第四章）→ 现成 VLM 当裁判（DigiRL、WebVoyager）→ 训练专门的 ORM（WebRL）→ 多种来源混用（UI-TARS-2：游戏用脚本、浏览用 LLM 裁判、通用任务用模型自评，第五章）→ 自动生成任务和奖励函数（CUA-Gym，下一节）。
+
+::: key
+**一句话**：多步 RL 的难点是奖励只在环境里执行完才有、而且难判。DigiRL 用现成 VLM 当裁判、在真实 Android 上在线学，证明静态演示跟不上会变的环境；WebRL 训练专门的 ORM、从失败任务里自动生成新任务，让 8B 开源模型在 WebArena-Lite 上超过 GPT-4。两篇都靠「挑中等难度的任务 / 经验」来提高样本效率。
+:::
+
+::: mine
+:::
+
+::: check
+1. DigiRL 的「冻结 vs 持续更新」实验说明了什么？为什么静态演示数据不够？
+2. WebRL 的 ORM 输入里为什么只保留最后一个页面的 HTML？它的标签从哪来？
+3. 两篇各用什么办法挑「中等难度」的任务或经验？
+:::
+
+### 3. 规模化：环境怎么搭，可验证的任务怎么造（2025.08–2026.08）
+
+DigiRL 和 WebRL 证明了在线 RL 有效，但规模很小（几十个模拟器、一千条在线轨迹）。下面三篇回答的是「怎么放大」：**环境要能开到成千上万个，任务和奖励要能自动造出来**。
+
+#### ComputerRL（2025.08，清华 + 智谱 Z.AI）
+
+[ComputerRL](https://arxiv.org/abs/2508.14040)（Lai et al. 2025，Jie Tang、Yuxiao Dong 组，和 WebRL 同组）[55]，训出的 AutoGLM-OS-9B 在 OSWorld 上 48.9%。
+
+- **API-GUI 混合动作空间**：纯 GUI 操作对机器不友好，纯 API 又难实现、有安全限制，于是两者合并。API 由一个 LLM 工作流自动开发：给几个示例任务 → 分析需要哪些功能、和已有接口比对补缺 → 用指定的 Python 库实现 → 自动生成测试用例，报错就反馈给 LLM 修。消融（用 GPT-4o）：只用 GUI 11.2%，API-GUI 26.2%；Office 类从 6.2% 到 27.9%。完成任务所用步数最多只有最强基线的 1/3。
+- **环境：把 OSWorld 改造成能大规模并行的版本**。他们指出原版 OSWorld 的问题：VM 吃 CPU、高并发下不稳定甚至死机，网络负载重时连接失败、丢 IP，不支持多节点。改法：用 AgentBench 的接口把环境执行和计算后端解耦；**Docker 里跑 QEMU** 的轻量 VM；**gRPC** 把多台 CPU 机器连成集群统一调度；网页看板实时监控。结果是**多节点 CPU 集群上几千个并发环境**。
+- **全异步 RL**：采样和训练用不同资源，训练器从回放引擎流式取数据、批大小可变；actor / reference / critic 各自独立；限制回放缓冲大小、每次更新后同步，控制离策略偏差。
+- **训练三段**：
+  1. **行为克隆冷启动**：人工收集带评测函数的任务，扩充到 8k 个；用多个闭源模型分别采样轨迹，按评测函数只留成功的，共 18 万+ 个正确步骤做 SFT。
+  2. **可验证奖励的 RL**：把 GRPO 扩展到**步级**——同一任务的 $G$ 条轨迹里所有步骤放在一组算归一化优势。
+  3. **Entropulse**：RL 训几百步后成功率停滞、熵持续下降（提前收敛）。加大裁剪阈值能减缓熵下降，但策略提升也变慢。他们的办法是**RL 和 SFT 交替**：把 RL 过程中攒下的所有成功轨迹（来自不同阶段的策略，质量高、风格多样）每个任务随机抽一些做 SFT，恢复熵，再接着 RL。
+
+| **训练阶段** | **OSWorld 平均** |
+|:--|--:|
+| 未训练 | 15.2 |
+| + 行为克隆 | 31.9 |
+| + RL 第一阶段 | 42.0 |
+| + Entropulse（SFT） | 41.5 |
+| + RL 第二阶段 | 45.8 |
+
+  Entropulse 本身分数略降，但让第二阶段 RL 能继续涨。另外新建了 OfficeWorld（180 个 Word / Excel / PPT 任务）。
+
+#### CUA-Gym（2026.05，HKU XLang + Salesforce + Qwen）
+
+[CUA-Gym](https://arxiv.org/abs/2605.25624)（Wang et al. 2026）[56]针对的问题：用可验证奖励做 RL（RLVR）在数学、工具调用、软件工程上都有效，但 CUA 缺的是**大量带确定性奖励的训练数据**——人工写的基准奖励准但覆盖的应用少，LLM 当裁判的数据集覆盖广但不可靠。
+
+一条 RLVR 数据是一个三元组 $(t,\ s,\ r)$：任务指令、可复现的初始环境状态、可验证的奖励函数 $r: s\to[0,1]$。CUA-Gym 让三者从同一份任务说明里**一起生成**：
+
+- **任务生成**：每个任务是「指令 + 上下文」，上下文列出初始环境需要的实体、文件、应用状态，来源是网上的真实使用模式、软件文档和准备好的素材文件；按应用的功能分类树和场景矩阵采样，保证覆盖。
+- **对抗式生成环境和奖励**：手写初始化和奖励脚本无法规模化，交给 coding agent 写。但**同一个 agent 不能两边都写**——否则奖励会去复查「我是怎么构造的」，而不是检查任务是否完成。于是拆成两个子 agent，中间设**信息隔离**：
+  - **Generator** 读任务和领域技能文档，写 `initial_setup.py` 和 `golden_patch.py`，在两台 VM 上分别跑出初始状态和「做对之后」的状态；
+  - **Discriminator** 在沙箱里运行，看不到 Generator 的脚本，只看任务和两个环境，把任务拆成细粒度子条件，写出 `reward.py`，汇总成 $[0,1]$ 的渐进分数；
+  - Orchestrator 每轮检查双方输出，直到满足一致性条件；另有一份「禁止模式」清单，静态扫描奖励脚本防止被钻空子。
+- **两道过滤**：LLM 多数投票（一致性、可执行性、被钻空子的风险、清晰度、难度）+ 教师模型实际试跑（验证可解、奖励真的跟着任务成功走）。
+- **环境扩展：CUA-Gym-Hub**。真实网站不能当 RL 环境（登录、限流、状态不可复现），于是合成 **94 个自包含的仿真 Web 应用**（通讯、办公、电商、分析等），每个是单页应用，后面有统一的 HTTP API 可以**读取、注入、重置**会话状态，状态变化可以按结构化 diff 拿到，奖励计算有明确依据。
+- **规模**：32,112 条验证过的三元组，覆盖 110 个环境；rollout 时连接 2,000 个并行的 OSWorld VM 实例。
+- **训练**：从中取 10,858 条做 RLVR（80+ 个环境），另用 Claude Sonnet 4.6 的 3,578 条成功轨迹做 SFT 热身；在 Qwen3.5 MoE 上用 GSPO。
+
+| **模型** | **OSWorld-Verified** | **WebArena（训练时未见过的网站）** |
+|:--|:--|:--|
+| Qwen3.5-35B-A3B → CUA-Gym | 54.5 → 62.1 | 40.8 → 44.5 |
+| Qwen3.5-397B-A17B → CUA-Gym | 62.2 → 72.6 | 54.0 → 56.0 |
+
+两个发现：**数据量继续涨就继续涨**——1.4K、3K、12K 三组训练曲线按数据量排开，12K 没有饱和迹象，也没有 RLVR 常见的震荡和「奖励涨、成功率不涨」；**RL 自发学会一步发多个动作**——每步工具调用从约 1 次涨到 1.4–1.9 次，同等成功率下轨迹缩短 33%–45%，作者归因于固定步数预算下组内归一化优势的压力。
+
+#### Qwen-CUA（2026.08，Qwen 团队 × XLang）
+
+[Qwen-CUA](https://arxiv.org/abs/2608.02352)（Lu et al. 2026）[57]，397B-A17B 的 MoE 底座，署名「Qwen Team & Xlang Lab」。
+
+- **纯原生接口**：只看截图、只用键鼠，不用 DOM、a11y tree、任务专用 API。
+- **长程上下文**：每轮最多保留 20 张活跃截图，更早的按固定大小分块「折叠」，既保留近期视觉证据，又让提示前缀可复用（省 KV 缓存）。
+- **基础设施**：建在阿里云 ECS 上，可用**近 10 万个 vCPU**、支持**几万个并发环境**；环境的创建与重置、任务分发、交互、结果验证、轨迹记录全部并行化。
+- **数据三条线**：
+  1. **可扩展的环境**：仿真 Web 服务（同 CUA-Gym 的思路）+ 更多日常、长尾和专业桌面应用；
+  2. **约 4 万个可验证任务**，分三类——**环境操作**任务（按应用功能分类树采样，每个任务配可复现初始状态和可执行评测器）、**需要和用户交互**的任务（仿照 OSWorld 2.0，用户模拟器只掌握有限信息、只在被问时回答，训练模型在信息缺失时主动提问）、**长程**任务（把多个阶段的可验证状态串起来）；
+  3. **个性化工作流**：在个人化桌面里收集人类完成端到端工作流的轨迹（沿用 OpenCUA 的采集方式），再补写推理过程。
+- **RL**：SAPO。奖励只看终态，同一轨迹的所有 token 共享一个组内归一化优势；不用固定区间裁剪重要性比率，而是用温度控制的平滑门控，负优势的更新衰减得比正优势快；梯度只流过模型生成的推理和工具调用 token。训练时用和推理完全相同的折叠历史表示，一条终态奖励的轨迹可以切成多个训练单元，不需要手工设计步级奖励。
+- **迭代训练**：每一轮用上一轮的模型找「下一个能学会的边界」——重新生成它仍做不对的 SFT 数据；**每个候选 RL 任务试跑 8 次，只保留「至少成功 1 次但不是 8 次全成功」的**，去掉目前学不会的和已经饱和的。
+
+| **模型** | **OSWorld-Verified** | **OSWorld 2.0（二值 / 部分完成）** |
+|:--|--:|--:|
+| Qwen3.7 | 73.3 | 2.5 / 22.5 |
+| GPT-5.5 | 78.7 | — |
+| Claude Opus 4.8 | 83.4 | — |
+| **Qwen-CUA** | **86.2** | 18.5 / 48.4 |
+| Qwen-CUA-Max（超过 1T 参数） | 87.6 | 21.2 / 53.3 |
+
+  对比数字取自 Qwen-CUA 论文自己的表格。另外：OSWorld-Verified 上平均每个任务只输出约 3,606 个 token；RedTeamCUA 上的间接提示注入攻击成功率从 36.6% 降到 16.4%；允许用 Bash 后交互轮数明显减少。
+
+#### 三篇对照
+
+| | **ComputerRL** | **CUA-Gym** | **Qwen-CUA** |
+|:--|:--|:--|:--|
+| 环境 | Docker 内 QEMU + gRPC 集群，几千个并发 | 2,000 个 OSWorld VM + 94 个仿真 Web 应用 | 阿里云近 10 万 vCPU，几万个并发 |
+| 任务来源 | 人工任务 + 评测函数，扩到 8k | 自动生成，32,112 条 | 约 4 万个可验证任务 + 人类轨迹 |
+| 奖励 | 每个任务的评测函数 | Discriminator 写的 `reward.py`（与环境构造信息隔离） | 可执行评测器（终态） |
+| 动作空间 | API + GUI | 纯 GUI（工具调用） | 纯键鼠（评测时），可选 Bash |
+| 算法 | 步级 GRPO + Entropulse | GSPO | SAPO + 迭代训练 |
+| 怎么挑任务 | — | 两道过滤（投票 + 教师试跑） | 8 次试跑、留部分成功的 |
+| OSWorld | 48.9（原版） | 72.6（Verified） | 86.2（Verified） |
+
+**这一节的主线**：奖励从「人工为每个任务写评测函数」（ComputerRL 的 8k 任务），走到「coding agent 对抗式地同时写环境和奖励」（CUA-Gym），再到产品级规模（Qwen-CUA 的 4 万任务、几万并发）。和 OSWorld-Verified 的教训（第四章：可靠的奖励最费人力）对照，CUA-Gym 的信息隔离和两道过滤，正是为了在自动化的同时守住奖励的可靠性。
+
+::: key
+**一句话**：规模化 CUA RL 有三根柱子：能开到几千上万个的可重置环境（Docker / QEMU 集群、云上 VM、仿真 Web 应用）、能自动造出来又不被钻空子的任务和奖励（CUA-Gym 让两个隔离的 agent 分别写环境和奖励）、以及只在「有时成功有时失败」的任务上学（Qwen-CUA 的 8 次试跑筛选，DigiRL 和 WebRL 也是同一思路）。
+:::
+
+::: mine
+:::
+
+::: check
+1. ComputerRL 为什么要交替做 RL 和 SFT（Entropulse）？加大裁剪阈值为什么不够？
+2. CUA-Gym 为什么不让同一个 agent 既构造环境又写奖励？
+3. Qwen-CUA 怎么挑 RL 任务？为什么去掉「8 次全成功」的任务？
+:::
+
 ## 七、CUA × coding
 
 ## 八、对比与小结
@@ -884,14 +1177,15 @@ $$
 | | Izzeddin Gur、Hiroki Furuta、Aleksandra Faust（+ 东京大学 Yutaka Matsuo） | WebGUM（2023.05）、WebAgent / HTML-T5（2023.07） |
 | | Christopher Rawles、Alice Li、Oriana Riva、Timothy Lillicrap | Android in the Wild（2023.07） |
 | OSU NLP（Yu Su、Huan Sun） | Xiang Deng、Boyuan Zheng、Boyu Gou | Mind2Web（2023.06）→ SeeAct（2024.01）→ UGround（2024.10） |
-| CMU（Graham Neubig、Daniel Fried、Yonatan Bisk、Ruslan Salakhutdinov） | Shuyan Zhou、Frank F. Xu、Jing Yu Koh | WebArena（2023.07）→ VisualWebArena（2024.01）；Shuyan Zhou 也署名 OSWorld；Graham Neubig、Frank F. Xu 之后署名 OpenHands（2024.07，编程 agent 平台）[52] |
+| CMU（Graham Neubig、Daniel Fried、Yonatan Bisk、Ruslan Salakhutdinov） | Shuyan Zhou、Frank F. Xu、Jing Yu Koh | WebArena（2023.07）→ VisualWebArena（2024.01）；Shuyan Zhou 也署名 OSWorld；Graham Neubig、Frank F. Xu 之后署名 OpenHands（2024.07，编程 agent 平台）[58] |
 | HKU XLang（Tao Yu） | Tianbao Xie、Danyang Zhang（+ CMU、Salesforce、Waterloo） | OSWorld（2024.04）；之后 OSWorld-Verified、Jedi、OpenCUA（待核） |
 | Microsoft Research Redmond（Jianfeng Gao） | Chunyuan Li、Jianwei Yang、Hao Zhang、Feng Li | SoM（2023.10）；Chunyuan Li 同时是 LLaVA 共同作者 |
 | UW–Madison（Yong Jae Lee） | Haotian Liu（+ Chunyuan Li） | LLaVA（2023.04）→ LLaVA-1.5（2023.10）→ LLaVA-NeXT（2024.01，博客） |
 | ByteDance + NTU S-Lab（Ziwei Liu） | Bo Li、Yuanhan Zhang、Chunyuan Li、Feng Li、Hao Zhang | LLaVA-OneVision（2024.08） |
 | Alibaba Qwen | Jinze Bai、Shuai Bai、Junyang Lin、Jingren Zhou | OFA（2022.02，Peng Wang、An Yang、Junyang Lin、Shuai Bai、Jingren Zhou 署名）→ Qwen-VL（2023.08）→ Qwen2-VL（2024.09）→ Qwen2.5-VL（2025.02） |
 | Alibaba X-PLUG（+ 北京交通大学 Jitao Sang） | Haiyang Xu、Jiabo Ye、Ming Yan、Junyang Wang | mPLUG-Owl（2023.04）→ Mobile-Agent（2024.01） |
-| 清华 + 智谱（Jie Tang） | Wenyi Hong、Weihan Wang、Ming Ding、Yuxiao Dong | CogVLM（2023.11）→ CogAgent（2023.12） |
+| 清华 + 智谱（Jie Tang） | Wenyi Hong、Weihan Wang、Ming Ding、Yuxiao Dong；Zehan Qi、Xiao Liu | CogVLM（2023.11）→ CogAgent（2023.12）；WebRL（2024.11） |
+| UC Berkeley + UIUC（Sergey Levine、Aviral Kumar） | Hao Bai、Yifei Zhou、Jiayi Pan、Alane Suhr | DigiRL（2024.06） |
 | ByteDance Seed | Yujia Qin、Haoming Wang、Junjie Fang、Guang Shi | UI-TARS（2025.01）→ UI-TARS-1.5（2025.04）→ UI-TARS-2（2025.09） |
 | 南京大学 + 上海 AI Lab | Kanzhi Cheng、Zhiyong Wu、Qiushi Sun | SeeClick（2024.01）→ OS-Atlas（2024.10）；Kanzhi Cheng 后署名 GUI-Actor（2025.06，Microsoft） |
 | Tencent | Chi Zhang、Gang Yu | AppAgent（2023.12） |
@@ -905,24 +1199,24 @@ $$
 
 | **时间** | **工作** | **一作** | **组内其他署名** | **合作方** | **做了什么** |
 |:--|:--|:--|:--|:--|:--|
-| 2022.10 | Binder[53] | Zhoujun Cheng | Tianbao Xie | — | LLM 绑定符号语言（SQL / Python） |
-| 2023.09 | Text2Reward[54] | Tianbao Xie | — | — | 用 LLM 为 RL 写奖励函数（第六章会对照） |
-| 2023.10 | Lemur[55] | Yiheng Xu | Zhoujun Cheng | Salesforce | 兼顾自然语言和代码的 agent 底座模型 |
-| 2023.10 | OpenAgents[56] | Tianbao Xie | Zhoujun Cheng | Salesforce | 数据 / 插件 / Web 三种 agent 的开放平台 |
+| 2022.10 | Binder[59] | Zhoujun Cheng | Tianbao Xie | — | LLM 绑定符号语言（SQL / Python） |
+| 2023.09 | Text2Reward[60] | Tianbao Xie | — | — | 用 LLM 为 RL 写奖励函数（第六章会对照） |
+| 2023.10 | Lemur[61] | Yiheng Xu | Zhoujun Cheng | Salesforce | 兼顾自然语言和代码的 agent 底座模型 |
+| 2023.10 | OpenAgents[62] | Tianbao Xie | Zhoujun Cheng | Salesforce | 数据 / 插件 / Web 三种 agent 的开放平台 |
 | 2024.04 | **OSWorld**[1] | Tianbao Xie | Danyang Zhang、Yiheng Xu、Zhoujun Cheng | CMU（Shuyan Zhou）、Salesforce、Waterloo | 真实电脑环境 + 执行式评测 |
-| 2024.07 | Spider2-V[57] | Ruisheng Cao | Danyang Zhang、Tianbao Xie | — | 数据科学与工程工作流的多模态 agent 基准，494 题 |
-| 2024.12 | **Aguvis**[58] | Yiheng Xu | Junli Wang、Dunjie Lu、Tianbao Xie | Salesforce | 纯视觉 GUI agent；先 grounding 再规划推理两阶段；**以 Qwen2-VL 为骨干**，理由是其 NaViT 式编码器原生支持动态分辨率 |
-| 2024.12 | AgentTrek[59] | Yiheng Xu | Dunjie Lu、Junli Wang | Salesforce | 从网上教程合成 web agent 轨迹，VLM 执行、VLM 评判 |
+| 2024.07 | Spider2-V[63] | Ruisheng Cao | Danyang Zhang、Tianbao Xie | — | 数据科学与工程工作流的多模态 agent 基准，494 题 |
+| 2024.12 | **Aguvis**[64] | Yiheng Xu | Junli Wang、Dunjie Lu、Tianbao Xie | Salesforce | 纯视觉 GUI agent；先 grounding 再规划推理两阶段；**以 Qwen2-VL 为骨干**，理由是其 NaViT 式编码器原生支持动态分辨率 |
+| 2024.12 | AgentTrek[65] | Yiheng Xu | Dunjie Lu、Junli Wang | Salesforce | 从网上教程合成 web agent 轨迹，VLM 执行、VLM 评判 |
 | 2025.02 | **Qwen2.5-VL**[26] | （Qwen 团队） | **Yiheng Xu、Tianbao Xie 在作者列表中** | Alibaba Qwen | agent 数据：每步推理过程的标注方式引用 Xu et al. 2024（即 Aguvis）；agent 表格里拿 Aguvis-72B 作对比 |
-| 2025.05 | Jedi / OSWorld-G[60] | Tianbao Xie | Junli Wang、Xinyuan Wang | Salesforce | 400 万条 grounding 合成数据 + 564 条 grounding 基准 |
+| 2025.05 | Jedi / OSWorld-G[66] | Tianbao Xie | Junli Wang、Xinyuan Wang | Salesforce | 400 万条 grounding 合成数据 + 564 条 grounding 基准 |
 | 2025.07 | OSWorld-Verified[4] | — | — | 多家机构反馈 | 修复约 300 个问题、上 AWS |
-| 2025.08 | **OpenCUA**[61] | Xinyuan Wang | Tianbao Xie、Junli Wang、Dunjie Lu | **Moonshot AI**（Zhilin Yang、Flood Sung） | 标注工具 + AgentNet 数据集（3 个 OS、200+ 应用）；**骨干为 Qwen2.5-VL-7B / 32B / 72B**，也试了 Qwen2-VL 和 Kimi-VL-A3B |
-| 2025.10 | VideoAgentTrek[62] | Dunjie Lu | Yiheng Xu、Junli Wang | **Qwen 团队**（Jingren Zhou、Junyang Lin、Binyuan Hui 署名） | 从 3.9 万个 YouTube 教程视频自动挖出 152 万步交互数据，用于 computer use 预训练 |
-| 2025.11 | Qwen3-VL[63] | （Qwen 团队） | Tianbao Xie、Yiheng Xu 在作者列表中 | Alibaba Qwen | — |
+| 2025.08 | **OpenCUA**[47] | Xinyuan Wang | Tianbao Xie、Junli Wang、Dunjie Lu | **Moonshot AI**（Zhilin Yang、Flood Sung） | 标注工具 + AgentNet 数据集（3 个 OS、200+ 应用）；**骨干为 Qwen2.5-VL-7B / 32B / 72B**，也试了 Qwen2-VL 和 Kimi-VL-A3B |
+| 2025.10 | VideoAgentTrek[67] | Dunjie Lu | Yiheng Xu、Junli Wang | **Qwen 团队**（Jingren Zhou、Junyang Lin、Binyuan Hui 署名） | 从 3.9 万个 YouTube 教程视频自动挖出 152 万步交互数据，用于 computer use 预训练 |
+| 2025.11 | Qwen3-VL[68] | （Qwen 团队） | Tianbao Xie、Yiheng Xu 在作者列表中 | Alibaba Qwen | — |
 | 2026.02 | Kimi K2.5 | — | Xinyuan Wang、Tao Yu 在作者列表中 | Moonshot AI | — |
-| 2026.05 | CUA-Gym[64] | Bowen Wang | Dunjie Lu、Junli Wang | Salesforce、**Qwen 团队**（Junyang Lin、Dayiheng Liu） | 自动同时生成任务、环境状态和奖励函数；在 Qwen3.5 MoE 上做 RLVR，OSWorld-Verified 72.6% |
+| 2026.05 | CUA-Gym[56] | Bowen Wang | Dunjie Lu、Junli Wang | Salesforce、**Qwen 团队**（Junyang Lin、Dayiheng Liu） | 自动同时生成任务、环境状态和奖励函数；在 Qwen3.5 MoE 上做 RLVR，OSWorld-Verified 72.6% |
 | 2026.06 | OSWorld 2.0[43] | Mengqi Yuan | Tianbao Xie、Tao Yu | — | 长程工作流基准 |
-| 2026.08 | **Qwen-CUA**[65] | Dunjie Lu | Tianbao Xie、Yiheng Xu、Danyang Zhang、Junli Wang、Tao Yu | **Qwen 团队，Alibaba** | 397B-A17B 原生 computer-use 模型；近 10 万 vCPU、几万个并发环境、约 4 万个可验证任务 |
+| 2026.08 | **Qwen-CUA**[57] | Dunjie Lu | Tianbao Xie、Yiheng Xu、Danyang Zhang、Junli Wang、Tao Yu | **Qwen 团队，Alibaba** | 397B-A17B 原生 computer-use 模型；近 10 万 vCPU、几万个并发环境、约 4 万个可验证任务 |
 
 **这条线的结构**：benchmark（OSWorld）→ grounding 数据（Jedi）→ 开放模型与数据（Aguvis、OpenCUA）→ 轨迹合成（AgentTrek、VideoAgentTrek）→ RL 环境（CUA-Gym）→ 产品级模型（Qwen-CUA）→ 新 benchmark（OSWorld 2.0）。同一批人把「评测—数据—训练—模型」整条链都做了一遍。
 
@@ -1042,40 +1336,46 @@ $$
 
 [46] Wang et al.：[UI-TARS-2 Technical Report: Advancing GUI Agent with Multi-Turn Reinforcement Learning](https://arxiv.org/abs/2509.02544)
 
-[47] Lu et al.：[UI-R1: Enhancing Efficient Action Prediction of GUI Agents by Reinforcement Learning](https://arxiv.org/abs/2503.21620)
+[47] Wang et al.：[OpenCUA: Open Foundations for Computer-Use Agents](https://arxiv.org/abs/2508.09123)
 
-[48] Luo et al.：[GUI-R1: A Generalist R1-Style Vision-Language Action Model For GUI Agents](https://arxiv.org/abs/2504.10458)
+[48] Lu et al.：[UI-R1: Enhancing Efficient Action Prediction of GUI Agents by Reinforcement Learning](https://arxiv.org/abs/2503.21620)
 
-[49] Liu et al.：[InfiGUI-R1: Advancing Multimodal GUI Agents from Reactive Actors to Deliberative Reasoners](https://arxiv.org/abs/2504.14239)
+[49] Luo et al.：[GUI-R1: A Generalist R1-Style Vision-Language Action Model For GUI Agents](https://arxiv.org/abs/2504.10458)
 
-[50] Zhou et al.：[GUI-G1: Understanding R1-Zero-Like Training for Visual Grounding in GUI Agents](https://arxiv.org/abs/2505.15810)
+[50] Liu et al.：[InfiGUI-R1: Advancing Multimodal GUI Agents from Reactive Actors to Deliberative Reasoners](https://arxiv.org/abs/2504.14239)
 
-[51] Tang et al.：[GUI-G²: Gaussian Reward Modeling for GUI Grounding](https://arxiv.org/abs/2507.15846)
+[51] Zhou et al.：[GUI-G1: Understanding R1-Zero-Like Training for Visual Grounding in GUI Agents](https://arxiv.org/abs/2505.15810)
 
-[52] Wang et al.：[OpenHands: An Open Platform for AI Software Developers as Generalist Agents](https://arxiv.org/abs/2407.16741)
+[52] Tang et al.：[GUI-G²: Gaussian Reward Modeling for GUI Grounding](https://arxiv.org/abs/2507.15846)
 
-[53] Cheng et al.：[Binding Language Models in Symbolic Languages](https://arxiv.org/abs/2210.02875)（Binder）
+[53] Bai et al.：[DigiRL: Training In-The-Wild Device-Control Agents with Autonomous Reinforcement Learning](https://arxiv.org/abs/2406.11896)
 
-[54] Xie et al.：[Text2Reward: Reward Shaping with Language Models for Reinforcement Learning](https://arxiv.org/abs/2309.11489)
+[54] Qi et al.：[WebRL: Training LLM Web Agents via Self-Evolving Online Curriculum Reinforcement Learning](https://arxiv.org/abs/2411.02337)
 
-[55] Xu et al.：[Lemur: Harmonizing Natural Language and Code for Language Agents](https://arxiv.org/abs/2310.06830)
+[55] Lai et al.：[ComputerRL: Scaling End-to-End Online Reinforcement Learning for Computer Use Agents](https://arxiv.org/abs/2508.14040)
 
-[56] Xie et al.：[OpenAgents: An Open Platform for Language Agents in the Wild](https://arxiv.org/abs/2310.10634)
+[56] Wang et al.：[CUA-Gym: Scaling Verifiable Training Environments and Tasks for Computer-Use Agents](https://arxiv.org/abs/2605.25624)
 
-[57] Cao et al.：[Spider2-V: How Far Are Multimodal Agents From Automating Data Science and Engineering Workflows?](https://arxiv.org/abs/2407.10956)
+[57] Lu et al.：[Qwen-CUA: Native Computer Use for (almost) Everything](https://arxiv.org/abs/2608.02352)
 
-[58] Xu et al.：[Aguvis: Unified Pure Vision Agents for Autonomous GUI Interaction](https://arxiv.org/abs/2412.04454)
+[58] Wang et al.：[OpenHands: An Open Platform for AI Software Developers as Generalist Agents](https://arxiv.org/abs/2407.16741)
 
-[59] Xu et al.：[AgentTrek: Agent Trajectory Synthesis via Guiding Replay with Web Tutorials](https://arxiv.org/abs/2412.09605)
+[59] Cheng et al.：[Binding Language Models in Symbolic Languages](https://arxiv.org/abs/2210.02875)（Binder）
 
-[60] Xie et al.：[Scaling Computer-Use Grounding via User Interface Decomposition and Synthesis](https://arxiv.org/abs/2505.13227)（Jedi / OSWorld-G）
+[60] Xie et al.：[Text2Reward: Reward Shaping with Language Models for Reinforcement Learning](https://arxiv.org/abs/2309.11489)
 
-[61] Wang et al.：[OpenCUA: Open Foundations for Computer-Use Agents](https://arxiv.org/abs/2508.09123)
+[61] Xu et al.：[Lemur: Harmonizing Natural Language and Code for Language Agents](https://arxiv.org/abs/2310.06830)
 
-[62] Lu et al.：[VideoAgentTrek: Computer Use Pretraining from Unlabeled Videos](https://arxiv.org/abs/2510.19488)
+[62] Xie et al.：[OpenAgents: An Open Platform for Language Agents in the Wild](https://arxiv.org/abs/2310.10634)
 
-[63] Bai et al.：[Qwen3-VL Technical Report](https://arxiv.org/abs/2511.21631)
+[63] Cao et al.：[Spider2-V: How Far Are Multimodal Agents From Automating Data Science and Engineering Workflows?](https://arxiv.org/abs/2407.10956)
 
-[64] Wang et al.：[CUA-Gym: Scaling Verifiable Training Environments and Tasks for Computer-Use Agents](https://arxiv.org/abs/2605.25624)
+[64] Xu et al.：[Aguvis: Unified Pure Vision Agents for Autonomous GUI Interaction](https://arxiv.org/abs/2412.04454)
 
-[65] Lu et al.：[Qwen-CUA: Native Computer Use for (almost) Everything](https://arxiv.org/abs/2608.02352)
+[65] Xu et al.：[AgentTrek: Agent Trajectory Synthesis via Guiding Replay with Web Tutorials](https://arxiv.org/abs/2412.09605)
+
+[66] Xie et al.：[Scaling Computer-Use Grounding via User Interface Decomposition and Synthesis](https://arxiv.org/abs/2505.13227)（Jedi / OSWorld-G）
+
+[67] Lu et al.：[VideoAgentTrek: Computer Use Pretraining from Unlabeled Videos](https://arxiv.org/abs/2510.19488)
+
+[68] Bai et al.：[Qwen3-VL Technical Report](https://arxiv.org/abs/2511.21631)

@@ -160,6 +160,12 @@ SFT</a></li>
 <li><a href="#让模型自己决定想不想" id="toc-让模型自己决定想不想">5.
 让模型自己决定想不想</a></li>
 <li><a href="#小模型" id="toc-小模型">6. 小模型</a></li>
+<li><a href="#插曲大模型蒸进小模型数据从哪来"
+id="toc-插曲大模型蒸进小模型数据从哪来">6.5
+插曲：大模型蒸进小模型，数据从哪来？</a></li>
+<li><a href="#极端情况不带-cot直接学老师的答案或动作"
+id="toc-极端情况不带-cot直接学老师的答案或动作">6.6 极端情况：不带
+CoT，直接学老师的答案或动作</a></li>
 <li><a href="#代价" id="toc-代价">7. 代价</a></li>
 </ul></li>
 <li><a href="#七忠实性与可监控"
@@ -211,7 +217,7 @@ id="toc-附录人与组谱系">附录：人与组谱系</a></li>
 </ul></nav>
   <article class="prose">
     <div class="hero">
-      <div class="eyebrow">Learning note · 2026-11-26</div>
+      <div class="eyebrow">Learning note · 2026-11-27</div>
       <h1>Chain-of-Thought：从 Prompting 到思考模型</h1>
       <p>网页版优先：动画只在这里有，PDF 是同一份 Markdown 的打印版。数字只取自读过的原文，未核实的标「待核」。</p>
     </div>
@@ -573,6 +579,371 @@ Qwen2.5-3B-Instruct 在 MATH 和 AMC 上提升 8 分以上。</li>
 的小模型用<strong>强到弱蒸馏</strong>（离线 +
 在线），报告称蒸馏在效果和训练效率上都显著优于直接做 RL[23]；DeepSeek-R1
 的小模型也是只用 SFT 蒸馏（第四章）。</p>
+</section>
+<section id="插曲大模型蒸进小模型数据从哪来" class="level3">
+<h3>6.5 插曲：大模型蒸进小模型，数据从哪来？</h3>
+<p>起因：用户想把 DeepSeek 的 robot-use 能力蒸进 Qwen 9B，发现纯 SFT
+只学到老师的轨迹，学生自己跑时一旦出错就进入老师从没见过的状态，越跑越偏、陷入死循环。这是模仿学习里的经典问题——<strong>协变量偏移
+/
+误差累积</strong>：离线数据里的状态是老师走出来的，学生犯了老师不会犯的错之后，就离训练分布越来越远[27]。</p>
+<p><strong>三种给学生喂数据的方式</strong>：</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>方式</strong></th>
+<th style="text-align: left;"><strong>谁来跑轨迹</strong></th>
+<th style="text-align: left;"><strong>老师提供什么</strong></th>
+<th style="text-align: left;"><strong>对分词器的要求</strong></th>
+<th style="text-align: left;"><strong>代表</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">离线蒸馏（off-policy SFT）</td>
+<td style="text-align: left;">老师</td>
+<td style="text-align: left;">完整文本</td>
+<td style="text-align: left;">无，只要老师的输出文本</td>
+<td style="text-align: left;">R1 蒸馏（第四章）；Together 把
+Kimi-K3.1-Pro 蒸进 Qwen3.8-27B[26]</td>
+</tr>
+<tr>
+<td style="text-align: left;">在线蒸馏（OPD）</td>
+<td style="text-align: left;">学生</td>
+<td style="text-align: left;">对学生每个 token 打分（老师的
+log-prob），用反向 KL 训练</td>
+<td style="text-align: left;"><strong>老师要在学生的 token
+上算概率，实际上要求同一分词器</strong>[26]</td>
+<td style="text-align: left;">GKD（Google，2023）[28]；Thinking
+Machines（2025-10）[27]；Qwen3 强到弱蒸馏的在线部分[23]</td>
+</tr>
+<tr>
+<td style="text-align: left;">DAgger 式纠错</td>
+<td style="text-align: left;">学生先跑，老师在某些状态接手或标注</td>
+<td style="text-align: left;">正确的动作（文本）</td>
+<td style="text-align: left;">无</td>
+<td style="text-align: left;">Revisiting DAgger、SRC、SCoRe
+等（见下）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Together 那篇其实用的是离线蒸馏</strong>[26]：把
+Kimi-K3.1-Pro 的老挝语翻译能力蒸进 Qwen3.8-27B。他们明确说 OPD
+需要老师在学生 token 上的 log-prob、实际要求两者共用分词器，而 Kimi 和
+Qwen 不共用，所以改用离线 SFT。约 3,800 条老师翻译、总花费 260
+美元，学生达到老师分数的 93%（chrF++ 44.3 vs
+47.5）。两个可借鉴的经验：只训老挝语会把相近的泰语能力训坏（泰语从 46.7
+掉到 5.3），<strong>混入约 1,000
+条泰语数据</strong>才保住；学生到平台期时，<strong>多生成老师数据比多跑几个
+epoch 更有效</strong>。其余要点[26]：</p>
+<ul>
+<li><strong>先诊断再训练</strong>：基座的问题不是不懂意思，而是写错了语言——50
+句里 45 句写成泰文；把它的泰文输出回译成英文，语义得分
+64.6，和人工老挝语参考（64.0）相当。所以文字问题在训练第 25–50
+步就修好了。</li>
+<li><strong>评测要同时看要保住的能力</strong>：用人工参考训练的那组老挝语分数最高，只看老挝语会选它当最好的，但它把泰语训没了。</li>
+<li><strong>学生学到的是老师的风格</strong>：以人工参考为标准时，蒸馏学生（41.9）略低于人工数据训练的学生（44.7）；以
+Kimi 自己的译文为标准时，蒸馏学生从 8 升到 58。</li>
+<li><strong>老师关掉思考</strong>：翻译不需要长推理，开思考时 Kimi 在
+300 句老挝语上反而更低（43.5 vs 47.3），token 多约 8 倍。</li>
+<li><strong>训练前过滤</strong>：至少 70%
+字母是目标文字、且不是照抄英文才保留，去掉了 4% 的老师输出。</li>
+<li><strong>推广到五种语言</strong>：一个适配器同时训老挝语、北索托语、祖鲁语、约鲁巴语（再加泰语保留），全部提升；祖鲁语提升最少，训练中
+1%–2% 的输出陷入重复循环。</li>
+</ul>
+<p><strong>OPD 的卖点</strong>（Thinking
+Machines）[27]：学生自己采样、老师逐 token
+给出密集信号，兼得「在学生自己的分布上学」和「监督密集」。他们报告，把
+RL 训出的推理模型在线蒸回同一初始化的基座，约少用 7–10
+倍梯度步、算力效率高 50–100 倍。</p>
+<p><strong>DAgger 式纠错在 LLM agent 上的近期工作</strong>（多数来自
+2025–2026 年，以 agent / 多轮任务为主）：</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>工作</strong></th>
+<th style="text-align: left;"><strong>场景</strong></th>
+<th style="text-align: left;"><strong>做法</strong></th>
+<th style="text-align: left;"><strong>结果</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">UI-TARS（2025-01）[29]</td>
+<td style="text-align: left;">GUI</td>
+<td
+style="text-align: left;">模型在虚拟机上自己跑，人工标出第一个出错步并写出正确动作；另标「错已犯，下一步怎么补救」；用于反思微调和
+DPO</td>
+<td style="text-align: left;">第一版纠错靠人（CUA 笔记第五章）</td>
+</tr>
+<tr>
+<td style="text-align: left;">GUI-Reflection（2025-06）[30]</td>
+<td style="text-align: left;">手机 GUI</td>
+<td
+style="text-align: left;">从成功轨迹自动构造反思和纠错数据，再在线迭代反思微调，不需人工标注</td>
+<td style="text-align: left;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">SCoRe（2025-09）[31]</td>
+<td style="text-align: left;">工具调用 / 多步推理</td>
+<td
+style="text-align: left;">学生生成轨迹，老师<strong>只纠正最早的错误</strong>；先在纠正后的轨迹上
+SFT，再从错误前的已验证前缀开始做短程 RL</td>
+<td style="text-align: left;">7B 学生在 12 个基准上追平 72B 老师</td>
+</tr>
+<tr>
+<td style="text-align: left;">Revisiting DAgger（2026-05）[32]</td>
+<td style="text-align: left;">软件工程 agent（SWE-Gym）</td>
+<td style="text-align: left;">每一轮以概率
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+由老师或学生出手（<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+逐轮衰减到 0），<strong>每个访问到的状态都请老师给标签</strong>；学生
+Qwen3-4B / 8B，老师 Qwen3-Coder-30B-A3B</td>
+<td style="text-align: left;">SWE-bench Verified 比最强的后训练基线高
+3.9（4B）/ 3.6（8B）分，达 27.3% / 29.8%；没能提交补丁的失败里 57.5%
+是<strong>上下文溢出</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;">SRC 推测回滚纠错（2026-06）[33]</td>
+<td style="text-align: left;">Web 与 OSWorld 子集</td>
+<td style="text-align: left;">学生先跑
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">K=3</annotation></semantics></math>
+步，局部进度断了才请老师；老师定位<strong>最早的有害偏离</strong>，环境回滚（重置后重放）到那一步，老师补一个正确动作，再<strong>交还学生</strong>继续；最终用硬验证器筛出成功轨迹做
+SFT</td>
+<td style="text-align: left;">见下表</td>
+</tr>
+</tbody>
+</table>
+<p>SRC 的主表（成功率 %，均为不带老师的测试结果，除标注外）[33]：</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>方法</strong></th>
+<th style="text-align: right;"><strong>WebArena-Infinity</strong></th>
+<th style="text-align: right;"><strong>WebArena-Lite</strong></th>
+<th style="text-align: right;"><strong>OSWorld 子集</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">只用专家数据 SFT</td>
+<td style="text-align: right;">25.3</td>
+<td style="text-align: right;">20.5</td>
+<td style="text-align: right;">27.22</td>
+</tr>
+<tr>
+<td style="text-align: left;">+ SRC 数据</td>
+<td style="text-align: right;">35.0</td>
+<td style="text-align: right;">24.0</td>
+<td style="text-align: right;">40.15</td>
+</tr>
+<tr>
+<td style="text-align: left;">OEC
+式（学生先跑，随机切给老师跑完）的采集器</td>
+<td style="text-align: right;">20.4</td>
+<td style="text-align: right;">17.0</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td style="text-align: left;">LEAP 式（事后逐步纠正）的采集器</td>
+<td style="text-align: right;">31.8</td>
+<td style="text-align: right;">26.8</td>
+<td style="text-align: right;">—</td>
+</tr>
+</tbody>
+</table>
+<p>（OEC、LEAP 两行是带老师的数据采集器表现，按 SRC 论文的描述：LEAP
+用带特权信息的老师事后纠正学生轨迹，OEC
+让学生起头、中途切给专家[33]。）论文的读法：<strong>随机切换反而低于只用专家
+SFT</strong>，说明随机时机浪费了纠正；LEAP
+有效但几乎每步都要问老师（每个任务约 27 次，SRC 约 12 次）。</p>
+<p><strong>回答「常见吗」</strong>：在通用大蒸小里，主流仍是离线
+SFT，OPD 是近一两年兴起的另一条路；<strong>DAgger
+式「学生跑、老师纠」主要出现在 agent / 多轮任务</strong>，而且集中在
+2025–2026 年，还不算主流。这几篇共同指向几条设计经验：</p>
+<ol type="1">
+<li><strong>接手时机要选在最早出错处</strong>，不要随机切（SRC 的 OEC
+对照、SCoRe 的「只纠最早错误」）；</li>
+<li><strong>纠正后交还学生</strong>，让数据尽量落在学生自己的分布上，也省老师调用（SRC）；</li>
+<li><strong>长任务的上下文会成为新瓶颈</strong>（Revisiting DAgger 的
+57.5% 上下文溢出）；</li>
+<li><strong>用验证器筛轨迹</strong>，防止老师自己的错误混进来（SRC、SCoRe）。</li>
+</ol>
+<p><strong>SFT 蒸馏 agent
+时常见的四类问题，以及已有文献里可借的做法</strong>（用户在 robot-use
+蒸馏中遇到的现象，抽象成通用问题）：</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>问题</strong></th>
+<th style="text-align: left;"><strong>可借的做法</strong></th>
+<th style="text-align: left;"><strong>出处</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td
+style="text-align: left;">老师的解法超出学生能力：学生照搬老师的做法却写不对</td>
+<td style="text-align: left;">混入更贴合学生能力的数据：长短 CoT
+混合（Mix-Long），或大小模型的回答混合（Mix-Large）；或让学生自己生成、老师只纠最早的错，使数据「匹配学生的能力」</td>
+<td style="text-align: left;">Small Models Struggle[25]；SCoRe[31]</td>
+</tr>
+<tr>
+<td style="text-align: left;">数据里几乎没有「出错后怎么跳出来」</td>
+<td style="text-align: left;">用模型自己犯的错 +
+纠正做反思微调，再用「纠正后的动作优于原动作」做
+DPO；或从成功轨迹自动构造纠错数据；或 DAgger
+式在学生出错处请老师接手</td>
+<td
+style="text-align: left;">UI-TARS[29]；GUI-Reflection[30]；SRC[33]、Revisiting
+DAgger[32]</td>
+</tr>
+<tr>
+<td style="text-align: left;">只想不动 / 卡在内部推理里</td>
+<td style="text-align: left;">agent 场景的 overthinking
+有三种模式：分析瘫痪、乱动手、过早放弃；在多个候选里选 overthinking
+分数低的，性能提升近 30%、成本降 43%</td>
+<td style="text-align: left;">The Danger of Overthinking[34]</td>
+</tr>
+<tr>
+<td style="text-align: left;">学生缺少回溯、验证这类行为</td>
+<td
+style="text-align: left;">用含验证、回溯、设子目标、逆向推理的示例给模型「打底」再做
+RL；关键是这些行为是否出现，而不是示例答案是否正确</td>
+<td style="text-align: left;">Cognitive Behaviors[35]</td>
+</tr>
+<tr>
+<td style="text-align: left;">只靠老师数据量不够、且风格不贴学生</td>
+<td
+style="text-align: left;">自举：让学生多次生成，只保留成功的拿来微调；失败时给出正确答案作提示再生成一次（STaR
+的 rationalization）</td>
+<td style="text-align: left;">STaR[36]；SRC 的验证器筛选[33]</td>
+</tr>
+<tr>
+<td style="text-align: left;">老师在长历史后被学生风格带偏</td>
+<td style="text-align: left;">给老师学生没有的额外信息（LEAP
+的「特权信息」老师）</td>
+<td style="text-align: left;">据 SRC 论文对 LEAP 的描述[33]</td>
+</tr>
+<tr>
+<td style="text-align: left;">老师思考过长、写不出动作</td>
+<td style="text-align: left;">推理时强制截断思考（budget
+forcing）；任务不需要长推理时直接关掉老师的思考</td>
+<td style="text-align: left;">s1[22]；Together[26]</td>
+</tr>
+</tbody>
+</table>
+<p>另外一条直接来自 Together
+那篇：<strong>如果老师和学生的分词器不同，标准 token 级 OPD
+用不了</strong>，而离线 SFT 和 DAgger
+式纠错只需要老师的文本输出，不受影响。DeepSeek 与 Qwen
+是否共用分词器，这里没有核对 [待核]。</p>
+</section>
+<section id="极端情况不带-cot直接学老师的答案或动作" class="level3">
+<h3>6.6 极端情况：不带 CoT，直接学老师的答案或动作</h3>
+<p>做短的极限是零 CoT。按「训练时用不用 CoT、推理时出不出
+CoT」分四种：</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th style="text-align: left;"><strong>做法</strong></th>
+<th style="text-align: left;"><strong>训练时</strong></th>
+<th style="text-align: left;"><strong>推理时</strong></th>
+<th style="text-align: left;"><strong>代表</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">只学答案 / 动作</td>
+<td style="text-align: left;">不用 CoT</td>
+<td style="text-align: left;">不出</td>
+<td style="text-align: left;">UI-TARS 的 System-1 模式[29]</td>
+</tr>
+<tr>
+<td style="text-align: left;">CoT 当辅助任务</td>
+<td style="text-align: left;">用：同时学「答案」和「理由」两个任务</td>
+<td style="text-align: left;">不出</td>
+<td style="text-align: left;">Distilling Step-by-Step[37]</td>
+</tr>
+<tr>
+<td style="text-align: left;">逐步内化 CoT</td>
+<td style="text-align: left;">先学显式 CoT，再逐步删掉中间步骤</td>
+<td style="text-align: left;">不出</td>
+<td style="text-align: left;">Implicit CoT[38]、Stepwise
+Internalization[39]</td>
+</tr>
+<tr>
+<td style="text-align: left;">推理时跳过思考</td>
+<td style="text-align: left;">照常训练推理模型</td>
+<td style="text-align: left;">给空思考段直接作答</td>
+<td style="text-align: left;">NoThinking[40]；AdaptThink[24]</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Distilling Step-by-Step</strong>（Hsieh et
+al. 2023.05，Google）[37]：从大模型抽取推理理由（rationale），把「预测答案」和「生成理由」作为两个任务一起训练小模型；理由只是训练时的额外监督。在
+4 个 NLP
+基准上，用比普通微调或蒸馏少得多的数据、小得多的模型，超过了少样本提示的大模型。</p>
+<p><strong>逐步内化</strong>（Deng, Choi, Shieber 2024.05）[39]：从显式
+CoT
+模型出发，<strong>逐步删掉中间步骤并继续微调</strong>，让模型把推理「内化」。GPT-2
+Small 能做到 9×9 乘法 99% 准确率（普通训练做不到 4×4 以上）；Mistral 7B
+不写中间步骤在 GSM8K 上超过 50%。更早的 Implicit CoT（Deng et
+al. 2023.11）[38]是把显式 CoT
+老师的推理蒸馏到学生不同层的隐藏状态里。（这一支属于隐空间推理，按约定之后单独展开。）</p>
+<p><strong>NoThinking</strong>（Ma et al. 2025.04）[40]：用
+DeepSeek-R1-Distill-Qwen，靠提示跳过思考。控制 token 数时，NoThinking 在
+7 个推理数据集上优于 Thinking，低预算时尤其明显（ACM 23，700 token：51.3
+vs 28.9）；k 越大，NoThinking 的 pass@k 越有竞争力——于是并行生成多个
+NoThinking 答案再用验证器或置信度挑选，效果很好。</p>
+<p><strong>UI-TARS 的 System-1 vs System-2 对比</strong>（GUI
+agent，最接近「直接学动作」）[29]：同一个 UI-TARS-7B
+两种能力都训练，推理时用提示切换：</p>
+<ul>
+<li><strong>域内、只采 1 个样本</strong>：不带思考（System-1）在
+Mind2Web、AndroidControl、GUI Odyssey
+上<strong>略好于</strong>带思考（System-2）——作者认为单样本下思考可能引入无关或错误的推理（提到不存在的物体、错误推断），一旦走错就很难改；</li>
+<li><strong>域内、采 16 或 64 个样本</strong>：带思考的明显反超；</li>
+<li><strong>域外（AndroidWorld，没有训练数据）</strong>：带思考的<strong>明显更好</strong>，作者认为更深的推理帮助泛化到没见过的任务。</li>
+</ul>
+<p><strong>换一个维度：多交互而不是多思考</strong>（Thinking
+vs. Doing，Shen et al. 2025.06）[41]：在 web agent
+上提出扩展<strong>测试时交互</strong>——拉长交互步数，让 agent
+通过探索、回溯、重新规划从环境获取新信息，而不是在动作前生成长思考；用课程式在线
+RL（TTI）训练 Gemma 3 12B。</p>
+<p><strong>小结</strong>：有人做，且结论一致指向「看场景」——域内、单次决策时，不带
+CoT 常常不差甚至更好；样本多、或遇到没见过的情况时，带 CoT
+更稳。折中方案是训练时用 CoT 当辅助监督、推理时不输出（Distilling
+Step-by-Step），或让模型按难度决定想不想（AdaptThink）。</p>
 </section>
 <section id="代价" class="level3">
 <h3>7. 代价</h3>
@@ -1478,6 +1849,56 @@ href="https://arxiv.org/abs/2505.13417">AdaptThink: Reasoning Models Can
 Learn When to Think</a>（2025-05）</p>
 <p>[25] Li et al.：<a href="https://arxiv.org/abs/2502.12143">Small
 Models Struggle to Learn from Strong Reasoners</a>（2025-02）</p>
+<p>[26] Together AI：<a
+href="https://x.com/togethercompute/status/2126025460416921661">Distilling
+Kimi-K3.1-Pro into Qwen3.8-27B: Teaching a model a new language</a>（X
+文章，2026-11-26）</p>
+<p>[27] Kevin Lu（Thinking Machines）：<a
+href="https://thinkingmachines.ai/blog/on-policy-distillation/">On-Policy
+Distillation</a>（2025-10-27）</p>
+<p>[28] Agarwal et al.：<a
+href="https://arxiv.org/abs/2306.13649">On-Policy Distillation of
+Language Models: Learning from Self-Generated
+Mistakes</a>（2023-06，GKD）</p>
+<p>[29] Qin et al.：<a href="https://arxiv.org/abs/2501.12326">UI-TARS:
+Pioneering Automated GUI Interaction with Native
+Agents</a>（2025-01，§4.5）</p>
+<p>[30] Wu et al.：<a
+href="https://arxiv.org/abs/2506.08012">GUI-Reflection: Empowering
+Multimodal GUI Models with Self-Reflection Behavior</a>（2025-06）</p>
+<p>[31] Lyu et al.：<a
+href="https://arxiv.org/abs/2509.14257">Student-Centered Distillation
+Narrows the Agentic Gap Between Small and Large
+LLMs</a>（2025-09，SCoRe）</p>
+<p>[32] Li et al.：<a href="https://arxiv.org/abs/2605.12913">Revisiting
+DAgger in the Era of LLM-Agents</a>（2026-05）</p>
+<p>[33] Hao et al.：<a
+href="https://arxiv.org/abs/2606.12485">Speculative Rollback Correction
+for Quality-Diverse Web Agent Imitation</a>（2026-06，表 1）</p>
+<p>[34] Cuadron et al.：<a href="https://arxiv.org/abs/2502.08235">The
+Danger of Overthinking: Examining the Reasoning-Action Dilemma in
+Agentic Tasks</a>（2025-02）</p>
+<p>[35] Gandhi et al.：<a
+href="https://arxiv.org/abs/2503.01307">Cognitive Behaviors that Enable
+Self-Improving Reasoners, or, Four Habits of Highly Effective
+STaRs</a>（2025-03）</p>
+<p>[36] Zelikman, Wu et al.：<a
+href="https://arxiv.org/abs/2203.14465">STaR: Bootstrapping Reasoning
+With Reasoning</a>（2022-03）</p>
+<p>[37] Hsieh et al.：<a
+href="https://arxiv.org/abs/2305.02301">Distilling Step-by-Step!
+Outperforming Larger Language Models with Less Training Data and Smaller
+Model Sizes</a>（2023-05）</p>
+<p>[38] Deng et al.：<a href="https://arxiv.org/abs/2311.01460">Implicit
+Chain of Thought Reasoning via Knowledge Distillation</a>（2023-11）</p>
+<p>[39] Deng, Choi, Shieber：<a
+href="https://arxiv.org/abs/2405.14838">From Explicit CoT to Implicit
+CoT: Learning to Internalize CoT Step by Step</a>（2024-05）</p>
+<p>[40] Ma et al.：<a href="https://arxiv.org/abs/2504.09858">Reasoning
+Models Can Be Effective Without Thinking</a>（2025-04）</p>
+<p>[41] Shen et al.：<a href="https://arxiv.org/abs/2506.07976">Thinking
+vs. Doing: Agents that Reason by Scaling Test-Time
+Interaction</a>（2025-06）</p>
 </section>
     <div class="foot">由 labs/learning-notes/build.sh 从 Markdown 生成。</div>
   </article>
